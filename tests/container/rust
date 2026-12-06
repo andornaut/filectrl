@@ -14,8 +14,16 @@ case "$action" in
         cargo fmt --check
         cargo clippy --locked --offline --all-targets -- -D warnings
         cargo clippy --locked --offline --all-targets --target aarch64-apple-darwin -- -D warnings
+        cargo_deny_arch=$(uname -m)
+        case "$cargo_deny_arch" in
+            x86_64|aarch64) ;;
+            *)
+                printf 'No cargo-deny Linux release for architecture %s.\n' "$cargo_deny_arch" >&2
+                exit 2
+                ;;
+        esac
         mkdir -p /scratch/cargo-deny
-        curl -fsSL https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz \
+        curl -fsSL "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-${cargo_deny_arch}-unknown-linux-musl.tar.gz" \
             | tar -xz --strip-components=1 -C /scratch/cargo-deny
         /scratch/cargo-deny/cargo-deny --all-features check
         ;;
