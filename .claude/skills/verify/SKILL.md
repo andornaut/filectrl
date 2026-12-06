@@ -5,7 +5,7 @@ description: Build and drive FileCTRL in an isolated tmux to observe a change at
 
 # Verifying FileCTRL
 
-FileCTRL is a TUI. The surface is the terminal, so drive it in tmux and capture panes.
+Drive FileCTRL in an isolated tmux session and capture the terminal output.
 
 ## Handle
 
@@ -19,8 +19,7 @@ tmux -L fcverify capture-pane -p -t fc
 
 Pass `-c <path>` with an **empty** TOML file. User config merges onto the
 built-in defaults, so an empty file pins the default keybindings regardless of
-what is in `~/.config/filectrl/config.toml`. Without it a custom user config
-silently changes which keys do what.
+what is in `~/.config/filectrl/config.toml`.
 
 `--print-keybindings` prints the resolved bindings; read them rather than guessing.
 
