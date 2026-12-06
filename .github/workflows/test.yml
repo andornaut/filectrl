@@ -55,8 +55,9 @@ jobs:
 
       - name: Set up Rust
         if: runner.os == 'macOS'
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
+          toolchain: "1.100.1"
           components: clippy
 
       - name: Set up Docker
@@ -73,7 +74,7 @@ jobs:
         run: |
           source tests/container/stock
           stock_begin "$PWD"
-          STOCK_NETWORK=bridge stock_run rust:1.98 -- sh tests/container/rust test
+          STOCK_NETWORK=bridge stock_run rust:1.100.1 -- sh tests/container/rust test
           stock_finish
 
       - name: Lint and test native macOS code
@@ -160,7 +161,7 @@ jobs:
         run: |
           source tests/container/stock
           stock_begin "$PWD"
-          STOCK_NETWORK=bridge stock_run rust:1.98 -- sh tests/container/rust lint
+          STOCK_NETWORK=bridge stock_run rust:1.100.1 -- sh tests/container/rust lint
           STOCK_NETWORK=bridge stock_run node:24.23.0 -- sh tests/container/markdown
           stock_readonly koalaman/shellcheck:v0.11.0 /bin/shellcheck -x -P SCRIPTDIR tests/container/stock tests/container/check-stock tests/container/rust tests/container/markdown tests/native/run tests/native/check scripts/test-in-container .cargo-husky/hooks/pre-commit
           stock_finish
