@@ -64,7 +64,7 @@ jobs:
         if: runner.os == 'Linux'
         uses: docker/setup-docker-action@v5.7.0
         with:
-          version: v29.9.3
+          version: v29.10.2
 
       - name: Run tests
         if: runner.os == 'Linux'
@@ -101,7 +101,7 @@ jobs:
       - name: Set up Docker
         uses: docker/setup-docker-action@v5.7.0
         with:
-          version: v29.9.3
+          version: v29.10.2
 
       - name: Run tests
         env:
@@ -152,7 +152,7 @@ jobs:
       - name: Set up Docker
         uses: docker/setup-docker-action@v5.7.0
         with:
-          version: v29.9.3
+          version: v29.10.2
 
       - name: Run lint gate
         env:
@@ -163,5 +163,5 @@ jobs:
           stock_begin "$PWD"
           STOCK_NETWORK=bridge stock_run rust:1.100.1 -- sh tests/container/rust lint
           STOCK_NETWORK=bridge stock_run node:24.24.0 -- sh tests/container/markdown
-          stock_readonly koalaman/shellcheck:v0.11.0 /bin/shellcheck -x -P SCRIPTDIR tests/container/stock tests/container/check-stock tests/container/rust tests/container/markdown tests/native/run tests/native/check scripts/test-in-container .cargo-husky/hooks/pre-commit
+          stock_readonly koalaman/shellcheck:v0.12.0 /bin/shellcheck -x -P SCRIPTDIR tests/container/stock tests/container/check-stock tests/container/rust tests/container/markdown tests/native/run tests/native/check scripts/test-in-container .cargo-husky/hooks/pre-commit
           stock_finish
