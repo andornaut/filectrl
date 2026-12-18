@@ -12,9 +12,9 @@ AGENTS.md
 CLAUDE.md
 GEMINI.md
 
-# Agent skills are repo knowledge and are committed; the rest of .claude/ is not.
-# The global ignore excludes .claude/ wholesale, and git cannot re-include a file
-# whose parent directory is excluded, so the directory is re-included first.
-!.claude/
-.claude/*
-!.claude/skills/
+# Project skills are committed in .agents/skills, and .claude/skills is a
+# committed link to them. Everything else in both directories is machine-local.
+/.agents/*
+!/.agents/skills/
+/.claude/*
+!/.claude/skills
