@@ -608,7 +608,7 @@ when installed. Run `cargo fmt` and stage the result when formatting fails.
 
 `scripts/test-in-container` runs the suite in a stock Rust container. Native
 `cargo fmt` and `cargo clippy` commands remain available. `make check` runs
-formatting, Linux and macOS target Clippy checks, dependency and Markdown checks,
+Rust and Prettier formatting checks, Linux and macOS target Clippy checks, dependency and Markdown checks,
 offline tests, and a release build:
 
 ```bash
