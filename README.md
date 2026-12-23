@@ -51,27 +51,27 @@ cargo build --release && sudo cp target/release/filectrl /usr/local/bin/
 filectrl [OPTIONS] [DIRECTORY]
 ```
 
-Option | Description
---- | ---
-`-c`, `--config <PATH>` | Read the config from `PATH`
-`-i`, `--include <PATH>` | Merge a TOML file on top of the config. Repeatable; later files take precedence
-`--no-truecolor` | Use the 256-color theme instead of detecting truecolor support
-`--print-default-config` | Print the default config, then exit
-`--print-default-theme` | Print the default theme, then exit
-`--print-keybindings` | Print the keybindings, then exit
-`-V`, `--version` | Print the version, then exit
-`-h`, `--help` | Print usage, then exit
+| Option                   | Description                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `-c`, `--config <PATH>`  | Read the config from `PATH`                                                     |
+| `-i`, `--include <PATH>` | Merge a TOML file on top of the config. Repeatable; later files take precedence |
+| `--no-truecolor`         | Use the 256-color theme instead of detecting truecolor support                  |
+| `--print-default-config` | Print the default config, then exit                                             |
+| `--print-default-theme`  | Print the default theme, then exit                                              |
+| `--print-keybindings`    | Print the keybindings, then exit                                                |
+| `-V`, `--version`        | Print the version, then exit                                                    |
+| `-h`, `--help`           | Print usage, then exit                                                          |
 
 `DIRECTORY` defaults to the current working directory. If given, it must exist, be a directory, and be listable, or FileCTRL exits with an error, like `ls`.
 
 The four flags below act and exit. They are mutually exclusive, and each accepts only the arguments that change what it does:
 
-Flag | Also accepts
---- | ---
-`--print-default-config` | nothing
-`--print-default-theme` | nothing
-`--print-keybindings` | `--config`, `--include`
-`--version` | nothing
+| Flag                     | Also accepts            |
+| ------------------------ | ----------------------- |
+| `--print-default-config` | nothing                 |
+| `--print-default-theme`  | nothing                 |
+| `--print-keybindings`    | `--config`, `--include` |
+| `--version`              | nothing                 |
 
 Anything else is reported rather than ignored.
 
@@ -85,62 +85,62 @@ All keybindings can be [customized](#customizing-keybindings).
 
 _**Normal mode**_
 
-Actions | Keys
---- | ---
-Select next, previous row | <kbd>↓</kbd>/<kbd>j</kbd>, <kbd>↑</kbd>/<kbd>k</kbd>
-Select first, middle, last row | <kbd>Home</kbd>/<kbd>g</kbd>/<kbd>^</kbd>, <kbd>z</kbd>, <kbd>End</kbd>/<kbd>G</kbd> (Uppercase)/<kbd>$</kbd>
-Select top, middle, bottom row | <kbd>H</kbd> (Uppercase), <kbd>M</kbd> (Uppercase), <kbd>L</kbd> (Uppercase)
-Page down, up | <kbd>PgDn</kbd>/<kbd>Ctrl</kbd>+<kbd>d</kbd>/<kbd>Ctrl</kbd>+<kbd>f</kbd>, <kbd>PgUp</kbd>/<kbd>Ctrl</kbd>+<kbd>u</kbd>/<kbd>Ctrl</kbd>+<kbd>b</kbd>
-Go to parent dir | <kbd>←</kbd>/<kbd>h</kbd>/<kbd>b</kbd>/<kbd>Backspace</kbd>
-Go to previous dir | <kbd>-</kbd>
-Go to home dir | <kbd>~</kbd>
-Go to path | <kbd>:</kbd>/<kbd>Tab</kbd>
-Open | <kbd>→</kbd>/<kbd>l</kbd>/<kbd>Enter</kbd>
-Open current directory | <kbd>t</kbd>
-Open new window | <kbd>w</kbd>
-Open with... | <kbd>o</kbd>
-Edit in `$VISUAL`/`$EDITOR`, page in `$PAGER` | <kbd>e</kbd>, <kbd>i</kbd>
-Mark/unmark item | <kbd>v</kbd>/<kbd>Space</kbd>
-Range mark | <kbd>V</kbd> (Uppercase)
-Mark every shown row, ending range mode | <kbd>Ctrl</kbd>+<kbd>a</kbd>
-Copy, Cut, Paste | <kbd>y</kbd>/<kbd>Ctrl</kbd>+<kbd>c</kbd>, <kbd>x</kbd>/<kbd>Ctrl</kbd>+<kbd>x</kbd>, <kbd>p</kbd>/<kbd>Ctrl</kbd>+<kbd>v</kbd>
-Rename | <kbd>r</kbd>/<kbd>F2</kbd>
-Chmod (octal) | <kbd>P</kbd> (Uppercase)
-Create directory | <kbd>c</kbd>
-Delete | <kbd>d</kbd>/<kbd>Delete</kbd>
-Filter | <kbd>f</kbd>/<kbd>&#92;</kbd>
-Search | <kbd>/</kbd>
-Add bookmark | <kbd>B</kbd> (Uppercase)
-Show bookmarks | <kbd>'</kbd>/<kbd>&#96;</kbd>
-Refresh | <kbd>Ctrl</kbd>+<kbd>r</kbd>/<kbd>F5</kbd>
-Sort by name, modified, size | <kbd>n</kbd>, <kbd>m</kbd>, <kbd>s</kbd>
-Toggle show hidden files (search results always include them) | <kbd>.</kbd>
-Cancel paste, delete or search | <kbd>K</kbd> (Uppercase)
-Clear alerts, progress | <kbd>Ctrl</kbd>+<kbd>l</kbd>, <kbd>Ctrl</kbd>+<kbd>p</kbd>
-Reset the view: clear the copied or cut entry, filter, marks and search, and leave the bookmarks view (with help shown, only closes help) | <kbd>Esc</kbd>
-Toggle help | <kbd>?</kbd>
-Quit (asks first while a copy, move or delete is running, which quitting would end part way through) | <kbd>q</kbd>
+| Actions                                                                                                                                   | Keys                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Select next, previous row                                                                                                                 | <kbd>↓</kbd>/<kbd>j</kbd>, <kbd>↑</kbd>/<kbd>k</kbd>                                                                                                 |
+| Select first, middle, last row                                                                                                            | <kbd>Home</kbd>/<kbd>g</kbd>/<kbd>^</kbd>, <kbd>z</kbd>, <kbd>End</kbd>/<kbd>G</kbd> (Uppercase)/<kbd>$</kbd>                                        |
+| Select top, middle, bottom row                                                                                                            | <kbd>H</kbd> (Uppercase), <kbd>M</kbd> (Uppercase), <kbd>L</kbd> (Uppercase)                                                                         |
+| Page down, up                                                                                                                             | <kbd>PgDn</kbd>/<kbd>Ctrl</kbd>+<kbd>d</kbd>/<kbd>Ctrl</kbd>+<kbd>f</kbd>, <kbd>PgUp</kbd>/<kbd>Ctrl</kbd>+<kbd>u</kbd>/<kbd>Ctrl</kbd>+<kbd>b</kbd> |
+| Go to parent dir                                                                                                                          | <kbd>←</kbd>/<kbd>h</kbd>/<kbd>b</kbd>/<kbd>Backspace</kbd>                                                                                          |
+| Go to previous dir                                                                                                                        | <kbd>-</kbd>                                                                                                                                         |
+| Go to home dir                                                                                                                            | <kbd>~</kbd>                                                                                                                                         |
+| Go to path                                                                                                                                | <kbd>:</kbd>/<kbd>Tab</kbd>                                                                                                                          |
+| Open                                                                                                                                      | <kbd>→</kbd>/<kbd>l</kbd>/<kbd>Enter</kbd>                                                                                                           |
+| Open current directory                                                                                                                    | <kbd>t</kbd>                                                                                                                                         |
+| Open new window                                                                                                                           | <kbd>w</kbd>                                                                                                                                         |
+| Open with...                                                                                                                              | <kbd>o</kbd>                                                                                                                                         |
+| Edit in `$VISUAL`/`$EDITOR`, page in `$PAGER`                                                                                             | <kbd>e</kbd>, <kbd>i</kbd>                                                                                                                           |
+| Mark/unmark item                                                                                                                          | <kbd>v</kbd>/<kbd>Space</kbd>                                                                                                                        |
+| Range mark                                                                                                                                | <kbd>V</kbd> (Uppercase)                                                                                                                             |
+| Mark every shown row, ending range mode                                                                                                   | <kbd>Ctrl</kbd>+<kbd>a</kbd>                                                                                                                         |
+| Copy, Cut, Paste                                                                                                                          | <kbd>y</kbd>/<kbd>Ctrl</kbd>+<kbd>c</kbd>, <kbd>x</kbd>/<kbd>Ctrl</kbd>+<kbd>x</kbd>, <kbd>p</kbd>/<kbd>Ctrl</kbd>+<kbd>v</kbd>                      |
+| Rename                                                                                                                                    | <kbd>r</kbd>/<kbd>F2</kbd>                                                                                                                           |
+| Chmod (octal)                                                                                                                             | <kbd>P</kbd> (Uppercase)                                                                                                                             |
+| Create directory                                                                                                                          | <kbd>c</kbd>                                                                                                                                         |
+| Delete                                                                                                                                    | <kbd>d</kbd>/<kbd>Delete</kbd>                                                                                                                       |
+| Filter                                                                                                                                    | <kbd>f</kbd>/<kbd>&#92;</kbd>                                                                                                                        |
+| Search                                                                                                                                    | <kbd>/</kbd>                                                                                                                                         |
+| Add bookmark                                                                                                                              | <kbd>B</kbd> (Uppercase)                                                                                                                             |
+| Show bookmarks                                                                                                                            | <kbd>'</kbd>/<kbd>&#96;</kbd>                                                                                                                        |
+| Refresh                                                                                                                                   | <kbd>Ctrl</kbd>+<kbd>r</kbd>/<kbd>F5</kbd>                                                                                                           |
+| Sort by name, modified, size                                                                                                              | <kbd>n</kbd>, <kbd>m</kbd>, <kbd>s</kbd>                                                                                                             |
+| Toggle show hidden files (search results always include them)                                                                             | <kbd>.</kbd>                                                                                                                                         |
+| Cancel paste, delete or search                                                                                                            | <kbd>K</kbd> (Uppercase)                                                                                                                             |
+| Clear alerts, progress                                                                                                                    | <kbd>Ctrl</kbd>+<kbd>l</kbd>, <kbd>Ctrl</kbd>+<kbd>p</kbd>                                                                                           |
+| Reset the view: clear the copied or cut entry, filter, marks and search, and leave the bookmarks view (with help shown, only closes help) | <kbd>Esc</kbd>                                                                                                                                       |
+| Toggle help                                                                                                                               | <kbd>?</kbd>                                                                                                                                         |
+| Quit (asks first while a copy, move or delete is running, which quitting would end part way through)                                      | <kbd>q</kbd>                                                                                                                                         |
 
 _**Prompt mode**_
 
-Actions | Keys
---- | ---
-Submit | <kbd>Enter</kbd>
-Cancel | <kbd>Esc</kbd>
-Reset to initial value | <kbd>Ctrl</kbd>+<kbd>u</kbd>/<kbd>Ctrl</kbd>+<kbd>z</kbd>
-Select all | <kbd>Ctrl</kbd>+<kbd>a</kbd>
-Copy, Cut, Paste text | <kbd>Ctrl</kbd>+<kbd>c</kbd>, <kbd>Ctrl</kbd>+<kbd>x</kbd>, <kbd>Ctrl</kbd>+<kbd>v</kbd>
-Move cursor | <kbd>←</kbd>/<kbd>→</kbd>
-Move cursor by word | <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd>, <kbd>Alt</kbd>+<kbd>b</kbd>/<kbd>f</kbd>
-Move cursor to start, end | <kbd>Home</kbd>, <kbd>Ctrl</kbd>+<kbd>e</kbd>/<kbd>End</kbd>
-Select text | <kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd>
-Select to line start, end | <kbd>Shift</kbd>+<kbd>Home</kbd>, <kbd>Shift</kbd>+<kbd>End</kbd>
-Select by word | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd>
-Delete before, after cursor | <kbd>Backspace</kbd>, <kbd>Delete</kbd>
-Delete word before, after cursor | <kbd>Ctrl</kbd>+<kbd>w</kbd>/<kbd>Alt</kbd>+<kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>d</kbd>/<kbd>Alt</kbd>+<kbd>Delete</kbd>
-Delete to start, end | <kbd>Ctrl</kbd>+<kbd>j</kbd>, <kbd>Ctrl</kbd>+<kbd>k</kbd>
-Accept path suggestion (cursor at end of input) | <kbd>Tab</kbd>
-Cycle path suggestions (cursor at end of input) | <kbd>↓</kbd>/<kbd>↑</kbd>
+| Actions                                         | Keys                                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Submit                                          | <kbd>Enter</kbd>                                                                                                               |
+| Cancel                                          | <kbd>Esc</kbd>                                                                                                                 |
+| Reset to initial value                          | <kbd>Ctrl</kbd>+<kbd>u</kbd>/<kbd>Ctrl</kbd>+<kbd>z</kbd>                                                                      |
+| Select all                                      | <kbd>Ctrl</kbd>+<kbd>a</kbd>                                                                                                   |
+| Copy, Cut, Paste text                           | <kbd>Ctrl</kbd>+<kbd>c</kbd>, <kbd>Ctrl</kbd>+<kbd>x</kbd>, <kbd>Ctrl</kbd>+<kbd>v</kbd>                                       |
+| Move cursor                                     | <kbd>←</kbd>/<kbd>→</kbd>                                                                                                      |
+| Move cursor by word                             | <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd>, <kbd>Alt</kbd>+<kbd>b</kbd>/<kbd>f</kbd>                                            |
+| Move cursor to start, end                       | <kbd>Home</kbd>, <kbd>Ctrl</kbd>+<kbd>e</kbd>/<kbd>End</kbd>                                                                   |
+| Select text                                     | <kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd>                                                                                     |
+| Select to line start, end                       | <kbd>Shift</kbd>+<kbd>Home</kbd>, <kbd>Shift</kbd>+<kbd>End</kbd>                                                              |
+| Select by word                                  | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd>                                                                     |
+| Delete before, after cursor                     | <kbd>Backspace</kbd>, <kbd>Delete</kbd>                                                                                        |
+| Delete word before, after cursor                | <kbd>Ctrl</kbd>+<kbd>w</kbd>/<kbd>Alt</kbd>+<kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>d</kbd>/<kbd>Alt</kbd>+<kbd>Delete</kbd> |
+| Delete to start, end                            | <kbd>Ctrl</kbd>+<kbd>j</kbd>, <kbd>Ctrl</kbd>+<kbd>k</kbd>                                                                     |
+| Accept path suggestion (cursor at end of input) | <kbd>Tab</kbd>                                                                                                                 |
+| Cycle path suggestions (cursor at end of input) | <kbd>↓</kbd>/<kbd>↑</kbd>                                                                                                      |
 
 In the Go to prompt, `~` alone or a leading `~/` stands for the home directory. Other input that is not an absolute path, `~backup` included, is relative to the current directory.
 
@@ -164,12 +164,12 @@ Text pasted through the terminal (bracketed paste) goes into a text prompt as on
 
 Bookmarks are symlinks to folders, stored in a `bookmarks/` directory beside the config file (e.g. `~/.config/filectrl/bookmarks/` on Linux).
 
-Key | Action
---- | ---
-<kbd>B</kbd> | Bookmark the current directory. The prompt defaults to the directory's name
-<kbd>'</kbd> or <kbd>&#96;</kbd> | Show all bookmarks in the table
-<kbd>Enter</kbd> | Navigate to the linked folder
-<kbd>r</kbd>, <kbd>d</kbd> | Rename or delete the bookmark
+| Key                              | Action                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------- |
+| <kbd>B</kbd>                     | Bookmark the current directory. The prompt defaults to the directory's name |
+| <kbd>'</kbd> or <kbd>&#96;</kbd> | Show all bookmarks in the table                                             |
+| <kbd>Enter</kbd>                 | Navigate to the linked folder                                               |
+| <kbd>r</kbd>, <kbd>d</kbd>       | Rename or delete the bookmark                                               |
 
 Adding a bookmark, pasting, and creating a directory are refused while the bookmarks are shown, since each would act on the directory hidden behind them.
 
@@ -183,13 +183,13 @@ Without a system clipboard (e.g. over SSH or on a bare console), copy and paste 
 
 When the destination already contains an entry with the same name, the paste stops and asks:
 
-Key | Action
---- | ---
-<kbd>s</kbd> | Skip this entry
-<kbd>S</kbd> | Skip every collision the paste meets
-<kbd>o</kbd> | Replace the existing entry
-<kbd>O</kbd> | Replace every collision the paste meets
-<kbd>Esc</kbd> | Abandon the rest of the paste
+| Key            | Action                                  |
+| -------------- | --------------------------------------- |
+| <kbd>s</kbd>   | Skip this entry                         |
+| <kbd>S</kbd>   | Skip every collision the paste meets    |
+| <kbd>o</kbd>   | Replace the existing entry              |
+| <kbd>O</kbd>   | Replace every collision the paste meets |
+| <kbd>Esc</kbd> | Abandon the rest of the paste           |
 
 - A directory is never replaced and never replaces anything, like `cp -R` and `mv`: pasting onto one, or pasting a directory onto any entry, asks with only the skip choices.
 - <kbd>o</kbd> and <kbd>O</kbd> answer for the name, like `cp -f` and `mv -f`: whatever holds it when that entry is pasted is replaced. A replacement that fails or is cancelled leaves the old entry.
@@ -217,27 +217,27 @@ When the directory being viewed is renamed away, removed, or made unreadable, th
 
 Mark entries to apply chmod, copy, cut, or delete to several at once.
 
-Key | Action
---- | ---
-<kbd>v</kbd>/<kbd>Space</kbd> | Toggle a mark on the current row. In range mode, exit it instead, keeping the marks, as <kbd>v</kbd> leaves Visual mode in Vim
-<kbd>V</kbd> | Enter range mode: the current row becomes the anchor. Press again to exit, keeping the marks
-<kbd>Esc</kbd> | Clear all marks and exit range mode
+| Key                           | Action                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| <kbd>v</kbd>/<kbd>Space</kbd> | Toggle a mark on the current row. In range mode, exit it instead, keeping the marks, as <kbd>v</kbd> leaves Visual mode in Vim |
+| <kbd>V</kbd>                  | Enter range mode: the current row becomes the anchor. Press again to exit, keeping the marks                                   |
+| <kbd>Esc</kbd>                | Clear all marks and exit range mode                                                                                            |
 
 In range mode, moving the cursor or clicking extends the marked range from the anchor to the cursor. Marks made before entering range mode are kept, so ranges and single marks combine. Outside range mode, clicking only moves the cursor. The mouse wheel scrolls the list three rows at a time without moving the cursor, so it never extends a range; the next key acts on the cursor and brings it back into view. Marking clears the clipboard. The notices bar shows the mark count as `[Selected] N items`, or `[Range] N items` while range mode is on.
 
 Marks name entries but are stored as row positions, so what becomes of them depends on why the listing changed:
 
-Change | Marks
---- | ---
-Sorting, filtering, toggling hidden files | Cleared
-Starting a search | Cleared
-Reload (<kbd>Ctrl</kbd>+<kbd>r</kbd> or a watcher refresh) | Kept, re-found by path. An entry that is gone loses its mark
-A search finishing or being cancelled | Kept
-Showing bookmarks | Cleared
-The bookmarks view reloading (a watcher refresh, or a bookmark operation finishing) | Kept, re-found by path, as is the cursor
-Navigating to another directory | Cleared
-Copying or cutting | Kept, so what is on the clipboard stays marked
-chmod, delete, or pasting | Consumed by the operation
+| Change                                                                              | Marks                                                        |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Sorting, filtering, toggling hidden files                                           | Cleared                                                      |
+| Starting a search                                                                   | Cleared                                                      |
+| Reload (<kbd>Ctrl</kbd>+<kbd>r</kbd> or a watcher refresh)                          | Kept, re-found by path. An entry that is gone loses its mark |
+| A search finishing or being cancelled                                               | Kept                                                         |
+| Showing bookmarks                                                                   | Cleared                                                      |
+| The bookmarks view reloading (a watcher refresh, or a bookmark operation finishing) | Kept, re-found by path, as is the cursor                     |
+| Navigating to another directory                                                     | Cleared                                                      |
+| Copying or cutting                                                                  | Kept, so what is on the clipboard stays marked               |
+| chmod, delete, or pasting                                                           | Consumed by the operation                                    |
 
 Range mode survives a directory reload in the same way: its anchor and the marks made before it are re-found by path, and the range extends from the anchor again once the cursor moves. It ends if the anchor entry is gone, and with every other change above.
 
@@ -259,11 +259,11 @@ Results appear as the walk finds them and settle into the sort order once it end
 
 <kbd>n</kbd>/<kbd>m</kbd>/<kbd>s</kbd> sort by name, modified time, or size; clicking a column header does the same. A header shows its key in brackets (`[N]ame`) while that key is the column's initial. Sorting by the same column again reverses it. Each column starts in the direction it is usually reached for:
 
-Column | Default direction
---- | ---
-Name | A-Z
-Modified | Newest first
-Size | Largest first
+| Column   | Default direction |
+| -------- | ----------------- |
+| Name     | A-Z               |
+| Modified | Newest first      |
+| Size     | Largest first     |
 
 The Name column orders by the text it displays (while searching, the path relative to the search root), ignoring case and a leading dot on each path segment, so a dot file sorts next to its neighbours the way `ls -a` does. Runs of digits compare as numbers, so `file2` sorts before `file10`; set `natural_sort = false` in the `[ui]` section to compare character by character instead. `sort_directories_first` in the same section groups directories first, for the Name column only. Entries with the same modified time or size are ordered by name, A-Z, whichever way the column points.
 
@@ -303,14 +303,14 @@ Validation is strict: an unrecognized key (a misspelled setting or theme propert
 - [andornaut@github /til/ubuntu#default-applications](https://github.com/andornaut/til/blob/main/docs/ubuntu.md#default-applications)
 - [XDG MIME Applications](https://wiki.archlinux.org/title/XDG_MIME_Applications)
 
-Key | Opens with
---- | ---
-<kbd>l</kbd> | `openers.open_file`
-<kbd>t</kbd> | `openers.open_directory`, for the current directory
-<kbd>w</kbd> | `openers.open_filectrl_window`, a new `filectrl` window (on macOS by default, a Terminal window in the directory)
-<kbd>o</kbd> | A picker of the applications that can open the selection
-<kbd>e</kbd> | `$VISUAL`, else `$EDITOR`, else `vi`, in this terminal
-<kbd>i</kbd> | `$PAGER`, else `less`, in this terminal
+| Key          | Opens with                                                                                                        |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| <kbd>l</kbd> | `openers.open_file`                                                                                               |
+| <kbd>t</kbd> | `openers.open_directory`, for the current directory                                                               |
+| <kbd>w</kbd> | `openers.open_filectrl_window`, a new `filectrl` window (on macOS by default, a Terminal window in the directory) |
+| <kbd>o</kbd> | A picker of the applications that can open the selection                                                          |
+| <kbd>e</kbd> | `$VISUAL`, else `$EDITOR`, else `vi`, in this terminal                                                            |
+| <kbd>i</kbd> | `$PAGER`, else `less`, in this terminal                                                                           |
 
 <kbd>e</kbd> and <kbd>i</kbd> suspend FileCTRL and run the program on the entry under the cursor, then return to the listing and refresh it. The variable is split into words the way a shell splits it (`code --wait` is a program and an option), and the path is passed as an argument of its own, never through a shell. A directory is refused. <kbd>Ctrl</kbd>+<kbd>c</kbd> and <kbd>Ctrl</kbd>+<kbd>&#92;</kbd> go to the program while it runs. A program that exits with an error, or cannot be started, is reported as an alert.
 
@@ -337,15 +337,15 @@ open_filectrl_window = "open -a Terminal %s"
 
 <kbd>o</kbd> replaces the file table with the applications that can open the selection, leaving the breadcrumbs and status bar visible. The default application is listed first and marked `(default)`.
 
-Key | Action
---- | ---
-<kbd>↓</kbd>/<kbd>j</kbd>, <kbd>↑</kbd>/<kbd>k</kbd> | Move between applications
-<kbd>Home</kbd>/<kbd>g</kbd>/<kbd>^</kbd>, <kbd>End</kbd>/<kbd>G</kbd>/<kbd>$</kbd> (and their normal-mode bindings) | Move to the first or last application
-<kbd>PageDown</kbd>, <kbd>PageUp</kbd> (and their normal-mode bindings) | Move a page down or up
-<kbd>→</kbd>/<kbd>l</kbd>/<kbd>Enter</kbd> | Open with the selected application
-<kbd>1</kbd> to <kbd>9</kbd> | Open with that numbered application
-<kbd>o</kbd> | Close the picker
-<kbd>Esc</kbd> | Close the picker and reset the view: clear the copied or cut entry, filter, marks and search, and leave the bookmarks view
+| Key                                                                                                                  | Action                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| <kbd>↓</kbd>/<kbd>j</kbd>, <kbd>↑</kbd>/<kbd>k</kbd>                                                                 | Move between applications                                                                                                  |
+| <kbd>Home</kbd>/<kbd>g</kbd>/<kbd>^</kbd>, <kbd>End</kbd>/<kbd>G</kbd>/<kbd>$</kbd> (and their normal-mode bindings) | Move to the first or last application                                                                                      |
+| <kbd>PageDown</kbd>, <kbd>PageUp</kbd> (and their normal-mode bindings)                                              | Move a page down or up                                                                                                     |
+| <kbd>→</kbd>/<kbd>l</kbd>/<kbd>Enter</kbd>                                                                           | Open with the selected application                                                                                         |
+| <kbd>1</kbd> to <kbd>9</kbd>                                                                                         | Open with that numbered application                                                                                        |
+| <kbd>o</kbd>                                                                                                         | Close the picker                                                                                                           |
+| <kbd>Esc</kbd>                                                                                                       | Close the picker and reset the view: clear the copied or cut entry, filter, marks and search, and leave the bookmarks view |
 
 Only the first nine rows have a number; scroll to reach the rest. Applications that share a name are collapsed to the best ranked one.
 
@@ -364,11 +364,11 @@ The list is built per platform:
 
 Each theme entry is a style. All three properties are optional; set `fg` or `bg` to `""` to inherit the parent widget's color.
 
-Property | Format | Default
---- | --- | ---
-`fg` | Color string | Inherited
-`bg` | Color string | Inherited
-`modifiers` | Array of strings | `[]`
+| Property    | Format           | Default   |
+| ----------- | ---------------- | --------- |
+| `fg`        | Color string     | Inherited |
+| `bg`        | Color string     | Inherited |
+| `modifiers` | Array of strings | `[]`      |
 
 - **Truecolor** (`[theme]`): hex strings like `"#FF0000"`, or named colors like `"Red"`
 - **256 color** (`[theme256]`): decimal indexes `"0"` through `"255"`
@@ -385,22 +385,22 @@ modifiers = ["bold"]
 
 #### Theme sections
 
-Section | Description
---- | ---
-`[theme]` / `[theme256]` | Base foreground, background, and modifiers
-`alert` | Alert bar (its own style, plus `error`, `info`, `warn`)
-`breadcrumbs` | Path breadcrumbs (its own style, plus `ancestor`, `basename`, `bookmarks`, `search`, `separator`)
-`clipboard` | Clipboard status indicators (`copy`, `cut`)
-`file_modified_date` | Date column by age (`less_than_minute`, `less_than_hour`, `less_than_day`, `less_than_month`, `less_than_year`, `greater_than_year`)
-`file_size` | Size column by magnitude (`bytes`, `kib`, `mib`, `gib`, `tib`, `pib`)
-`file_type` | Row colors by file type (`directory`, `executable`, `symlink`, `regular_file`, etc.)
-`help` | Help panel (its own style, plus `header`, `actions`, `shortcuts`)
-`notice` | Notice bar (`filter`, `progress`, `search`, `search_loading`)
-`open_with` | Open with... picker (its own style, plus `detail`, `selected`, `shortcut`)
-`prompt` | Input prompt (`cursor`, `delete`, `goto_suggestion`, `input`, `label`, `selected`)
-`scrollbar` | Scrollbar (`ends`, `thumb`, `track`, plus `show_ends` boolean)
-`status` | Status bar (`detail`, `label`)
-`table` | File table (`body`, `header`, `header_sorted`, `selected`, `marked`, `delete`, `bookmark`)
+| Section                  | Description                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `[theme]` / `[theme256]` | Base foreground, background, and modifiers                                                                                           |
+| `alert`                  | Alert bar (its own style, plus `error`, `info`, `warn`)                                                                              |
+| `breadcrumbs`            | Path breadcrumbs (its own style, plus `ancestor`, `basename`, `bookmarks`, `search`, `separator`)                                    |
+| `clipboard`              | Clipboard status indicators (`copy`, `cut`)                                                                                          |
+| `file_modified_date`     | Date column by age (`less_than_minute`, `less_than_hour`, `less_than_day`, `less_than_month`, `less_than_year`, `greater_than_year`) |
+| `file_size`              | Size column by magnitude (`bytes`, `kib`, `mib`, `gib`, `tib`, `pib`)                                                                |
+| `file_type`              | Row colors by file type (`directory`, `executable`, `symlink`, `regular_file`, etc.)                                                 |
+| `help`                   | Help panel (its own style, plus `header`, `actions`, `shortcuts`)                                                                    |
+| `notice`                 | Notice bar (`filter`, `progress`, `search`, `search_loading`)                                                                        |
+| `open_with`              | Open with... picker (its own style, plus `detail`, `selected`, `shortcut`)                                                           |
+| `prompt`                 | Input prompt (`cursor`, `delete`, `goto_suggestion`, `input`, `label`, `selected`)                                                   |
+| `scrollbar`              | Scrollbar (`ends`, `thumb`, `track`, plus `show_ends` boolean)                                                                       |
+| `status`                 | Status bar (`detail`, `label`)                                                                                                       |
+| `table`                  | File table (`body`, `header`, `header_sorted`, `selected`, `marked`, `delete`, `bookmark`)                                           |
 
 #### LS_COLORS integration
 
@@ -438,10 +438,10 @@ filectrl -i ~/.config/filectrl/solarized.toml -i overrides.toml
 
 #### Bundled themes
 
-Theme | Inspired by | Screenshot
------ | ----------- | ----------
-IBM1970 (default, `--print-default-theme`) | [vscode-ibm1970-theme](https://github.com/andornaut/vscode-ibm1970-theme) | [![IBM1970](./screenshots/IBM1970.png)](./screenshots/IBM1970.png)
-[42KM](./themes/42km.toml) | [vscode-42km-theme](https://github.com/andornaut/vscode-42km-theme) | [![42KM](./screenshots/42KM.png)](./screenshots/42KM.png)
+| Theme                                      | Inspired by                                                               | Screenshot                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| IBM1970 (default, `--print-default-theme`) | [vscode-ibm1970-theme](https://github.com/andornaut/vscode-ibm1970-theme) | [![IBM1970](./screenshots/IBM1970.png)](./screenshots/IBM1970.png) |
+| [42KM](./themes/42km.toml)                 | [vscode-42km-theme](https://github.com/andornaut/vscode-42km-theme)       | [![42KM](./screenshots/42KM.png)](./screenshots/42KM.png)          |
 
 The release archives do not include the theme files, so from a source checkout:
 
@@ -475,14 +475,14 @@ prompt_reset = ["Ctrl+u", "Ctrl+z"]
 
 Key strings support:
 
-Form | Examples
---- | ---
-Single characters | `"q"`, `"/"`, `"~"`, `"^"`, `"$"`
-Uppercase (implies Shift) | `"G"`, `"V"`, `"N"`
-Named keys (any case) | `"Enter"`, `"Esc"`, `"Backspace"`, `"Delete"`, `"Space"`, `"Tab"`, `"BackTab"`, `"Up"`, `"Down"`, `"Left"`, `"Right"`, `"Home"`, `"End"`, `"PgUp"`, `"PgDn"`
-Aliases | `"Return"` (`"Enter"`), `"Escape"` (`"Esc"`), `"Del"` (`"Delete"`), `"PageUp"` (`"PgUp"`), `"PageDown"` (`"PgDn"`)
-Function keys | `"F1"` to `"F24"`
-Modifier prefixes (`Ctrl+`, `Shift+`, `Alt+`, any case) | `"Ctrl+c"`, `"Shift+Left"`, `"Alt+x"`, `"Ctrl+Shift+a"`
+| Form                                                    | Examples                                                                                                                                                     |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Single characters                                       | `"q"`, `"/"`, `"~"`, `"^"`, `"$"`                                                                                                                            |
+| Uppercase (implies Shift)                               | `"G"`, `"V"`, `"N"`                                                                                                                                          |
+| Named keys (any case)                                   | `"Enter"`, `"Esc"`, `"Backspace"`, `"Delete"`, `"Space"`, `"Tab"`, `"BackTab"`, `"Up"`, `"Down"`, `"Left"`, `"Right"`, `"Home"`, `"End"`, `"PgUp"`, `"PgDn"` |
+| Aliases                                                 | `"Return"` (`"Enter"`), `"Escape"` (`"Esc"`), `"Del"` (`"Delete"`), `"PageUp"` (`"PgUp"`), `"PageDown"` (`"PgDn"`)                                           |
+| Function keys                                           | `"F1"` to `"F24"`                                                                                                                                            |
+| Modifier prefixes (`Ctrl+`, `Shift+`, `Alt+`, any case) | `"Ctrl+c"`, `"Shift+Left"`, `"Alt+x"`, `"Ctrl+Shift+a"`                                                                                                      |
 
 `"Shift+g"` is equivalent to `"G"`, and `"Shift+Tab"` to `"BackTab"`. For a character key, Shift on its own applies only to letters with a single uppercase form: a shifted digit or symbol arrives as the character it produces, so bind `"!"` rather than `"Shift+1"`, which is refused, as are `"Shift+Space"` (it arrives as a plain Space) and Shift on a letter such as `ß`. With <kbd>Ctrl</kbd> or <kbd>Alt</kbd>, write the letter lowercase and add `Shift+` for the uppercase one (`"Ctrl+Shift+g"` or `"Alt+Shift+g"`); `"Ctrl+G"` and `"Alt+G"` are refused. `"Alt+Shift+g"` works in any terminal, while `"Ctrl+Shift+g"` needs the kitty keyboard protocol (see the note under the prompt keys).
 
@@ -490,10 +490,10 @@ Binding one key to two actions in the same mode prevents startup, including a co
 
 Some keys are hardcoded and always work alongside any configured keys, scoped to their mode:
 
-Mode | Hardcoded
---- | ---
-Normal | Arrow keys, <kbd>Home</kbd>/<kbd>End</kbd>, <kbd>PageUp</kbd>/<kbd>PageDown</kbd>, <kbd>Esc</kbd>
-Prompt | <kbd>Esc</kbd> (cancel), <kbd>Tab</kbd> (accept suggestion), <kbd>↓</kbd>/<kbd>↑</kbd> (cycle suggestions)
+| Mode   | Hardcoded                                                                                                  |
+| ------ | ---------------------------------------------------------------------------------------------------------- |
+| Normal | Arrow keys, <kbd>Home</kbd>/<kbd>End</kbd>, <kbd>PageUp</kbd>/<kbd>PageDown</kbd>, <kbd>Esc</kbd>          |
+| Prompt | <kbd>Esc</kbd> (cancel), <kbd>Tab</kbd> (accept suggestion), <kbd>↓</kbd>/<kbd>↑</kbd> (cycle suggestions) |
 
 Because the scoping is per mode, <kbd>Tab</kbd> is still configurable in normal mode, where the default `goto` binding uses it. Binding a hardcoded key to a different action in the same mode prevents startup; binding it to its own action is allowed.
 
@@ -515,31 +515,31 @@ update-desktop-database ~/.local/share/applications/
 
 ### Limitations
 
-Area | Limitation
---- | ---
-Delete | There is no trash and no undo: a delete is permanent.
-Delete | A large delete shows 0% while it counts the entries to remove.
-Delete, copy | A tree that contains a bind mount of one of its own ancestors is walked until paths grow too long, and a delete through it removes files in that ancestor.
-All operations | Rename, chmod, delete, copy and cut act on whatever the path names when they run, not on the entry as it was listed.
-Chmod | Applies only to the selected entries, never recursively. A symlink is refused.
-Copy | Copies like `cp -R` without `-p`: the umask applies, setuid, setgid and sticky bits are dropped, and no times are kept.
-Paste | Directories are never merged, and a directory never replaces or is replaced by another entry.
-Paste | Overwrite replaces whatever holds the name when that entry is pasted, like `cp -f` and `mv -f`.
-Paste | A name that was free when the paste reached it and is taken before that entry is written fails the entry; it is not asked about. On a filesystem without an atomic no-replace rename, a move can replace it instead.
-Paste | Replacing an entry needs room for the old and new entries at once.
-Paste | A cancelled copy leaves a partial file under its final name, unless it was replacing an entry.
-Paste | A process killed while replacing an entry leaves a hidden `.filectrl-<pid>-<n>` file beside it.
-Paste | A later "all" answer at the collision prompt replaces an earlier one, and any key that is not a choice abandons the paste.
-Move across filesystems | Keeps mode and modification time only: not owner, group, access time, extended attributes or ACLs. Hard links become separate files.
-Move across filesystems | The original is removed once everything is copied, so anything written into it during the copy is lost. If any entry fails, the whole original is kept. Once removal starts, the move cannot be cancelled.
-Clipboard | Only absolute paths are pasted. Without a system clipboard (over SSH, on a console), copy and paste work within one window only.
-Open with | Cannot set a default application (use `gio mime <type> <application>` or `xdg-mime default`). It opens the entry under the cursor and ignores marks. On macOS, requires macOS 12 or newer.
-Open with | On Linux, requires the `gio` command from GLib, and application names are shown unlocalized.
-Display | The truecolor theme is used only when `$COLORTERM` contains `truecolor` or `24bit`; no flag forces it.
-Display | A shortened path is not fitted to the terminal width, so it can wrap on a narrow terminal.
-Signals | <kbd>Ctrl</kbd>+<kbd>z</kbd> is ignored except while an editor or pager runs. A program that stops only itself, rather than its process group, leaves FileCTRL waiting.
-Signals | Terminal settings an editor or pager leaves changed (such as echo off) stay changed after it exits.
-Signals | On macOS, a closed terminal is detected only through SIGHUP.
+| Area                    | Limitation                                                                                                                                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Delete                  | There is no trash and no undo: a delete is permanent.                                                                                                                                                                |
+| Delete                  | A large delete shows 0% while it counts the entries to remove.                                                                                                                                                       |
+| Delete, copy            | A tree that contains a bind mount of one of its own ancestors is walked until paths grow too long, and a delete through it removes files in that ancestor.                                                           |
+| All operations          | Rename, chmod, delete, copy and cut act on whatever the path names when they run, not on the entry as it was listed.                                                                                                 |
+| Chmod                   | Applies only to the selected entries, never recursively. A symlink is refused.                                                                                                                                       |
+| Copy                    | Copies like `cp -R` without `-p`: the umask applies, setuid, setgid and sticky bits are dropped, and no times are kept.                                                                                              |
+| Paste                   | Directories are never merged, and a directory never replaces or is replaced by another entry.                                                                                                                        |
+| Paste                   | Overwrite replaces whatever holds the name when that entry is pasted, like `cp -f` and `mv -f`.                                                                                                                      |
+| Paste                   | A name that was free when the paste reached it and is taken before that entry is written fails the entry; it is not asked about. On a filesystem without an atomic no-replace rename, a move can replace it instead. |
+| Paste                   | Replacing an entry needs room for the old and new entries at once.                                                                                                                                                   |
+| Paste                   | A cancelled copy leaves a partial file under its final name, unless it was replacing an entry.                                                                                                                       |
+| Paste                   | A process killed while replacing an entry leaves a hidden `.filectrl-<pid>-<n>` file beside it.                                                                                                                      |
+| Paste                   | A later "all" answer at the collision prompt replaces an earlier one, and any key that is not a choice abandons the paste.                                                                                           |
+| Move across filesystems | Keeps mode and modification time only: not owner, group, access time, extended attributes or ACLs. Hard links become separate files.                                                                                 |
+| Move across filesystems | The original is removed once everything is copied, so anything written into it during the copy is lost. If any entry fails, the whole original is kept. Once removal starts, the move cannot be cancelled.           |
+| Clipboard               | Only absolute paths are pasted. Without a system clipboard (over SSH, on a console), copy and paste work within one window only.                                                                                     |
+| Open with               | Cannot set a default application (use `gio mime <type> <application>` or `xdg-mime default`). It opens the entry under the cursor and ignores marks. On macOS, requires macOS 12 or newer.                           |
+| Open with               | On Linux, requires the `gio` command from GLib, and application names are shown unlocalized.                                                                                                                         |
+| Display                 | The truecolor theme is used only when `$COLORTERM` contains `truecolor` or `24bit`; no flag forces it.                                                                                                               |
+| Display                 | A shortened path is not fitted to the terminal width, so it can wrap on a narrow terminal.                                                                                                                           |
+| Signals                 | <kbd>Ctrl</kbd>+<kbd>z</kbd> is ignored except while an editor or pager runs. A program that stops only itself, rather than its process group, leaves FileCTRL waiting.                                              |
+| Signals                 | Terminal settings an editor or pager leaves changed (such as echo off) stay changed after it exits.                                                                                                                  |
+| Signals                 | On macOS, a closed terminal is detected only through SIGHUP.                                                                                                                                                         |
 
 ### Signals
 
@@ -575,12 +575,12 @@ cargo check --target aarch64-apple-darwin
 
 [`fixtures/`](./fixtures/) is a committed file tree for manual UI testing. Navigate into it with `cargo run` to exercise rendering edge cases:
 
-Path | Covers
---- | ---
-`file_types/` | Valid and broken symlinks, an executable, and a regular file
-`no_delete/` | Delete and rename permission errors. Needs `chmod 555 fixtures/no_delete` first; git does not track the read-only bit
-`scrolling/` | 48 entries with long filenames interspersed, for scrolling and multi-row truncation
-Elsewhere | Executables, symlinks, hidden files, Unicode names, special characters, long filenames
+| Path          | Covers                                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `file_types/` | Valid and broken symlinks, an executable, and a regular file                                                          |
+| `no_delete/`  | Delete and rename permission errors. Needs `chmod 555 fixtures/no_delete` first; git does not track the read-only bit |
+| `scrolling/`  | 48 entries with long filenames interspersed, for scrolling and multi-row truncation                                   |
+| Elsewhere     | Executables, symlinks, hidden files, Unicode names, special characters, long filenames                                |
 
 Some cases need fixtures git cannot store; create them locally:
 

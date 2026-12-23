@@ -56,7 +56,7 @@ tmux -L fcverify send-keys -t fc -H 1b 5b 3c 30 3b 33 3b 32 4d
 tmux -L fcverify send-keys -t fc -H 1b 5b 3c 30 3b 33 3b 32 6d
 ```
 
-Click *on* the text: clicking past the end of a breadcrumb segment is a no-op
+Click _on_ the text: clicking past the end of a breadcrumb segment is a no-op
 and looks identical to the event not arriving.
 
 ## Making operations observable
