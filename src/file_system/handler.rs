@@ -7,7 +7,7 @@ impl CommandHandler for FileSystem {
             Command::GoToParentDirectory => self.go_to_parent_directory(),
             Command::GoToPreviousDirectory => self.go_to_previous_directory(),
             Command::CancelTask => self.cancel_most_recent_task(),
-            Command::ResetView => {
+            Command::ShowDirectory => {
                 self.cancel_search();
                 self.shown = Shown::Directory;
                 CommandResult::NotHandled

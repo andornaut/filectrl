@@ -34,7 +34,7 @@ impl HelpView {
         let kb = &config.keybindings;
         let hint = format!(
             "(Press {} to close)",
-            kb.hint_for(&[Action::ToggleHelp, Action::ResetView])
+            kb.hint_for(&[Action::ToggleHelp, Action::Dismiss])
         );
         let sections = build_sections(kb);
         Self {

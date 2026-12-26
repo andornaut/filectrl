@@ -122,6 +122,15 @@ impl RootView {
         let _ = self.alerts.clear_alerts();
     }
 
+    /// What one Esc clears: the first of these that is set. Each is newer than the
+    /// next, because a search or the bookmarks clear the filter and marks, and a
+    /// filter clears the marks. The clipboard comes last, whenever it was set.
+    pub fn next_to_dismiss(&self) -> Command {
+        self.table
+            .next_to_dismiss()
+            .unwrap_or(Command::SetClipboardEntry(None))
+    }
+
     #[cfg(test)]
     pub fn alert_count(&self) -> usize {
         self.alerts.alert_count()
@@ -166,6 +175,7 @@ impl CommandHandler for RootView {
         match command {
             Command::AddBookmark { .. }
             | Command::Chmod { .. }
+            | Command::ClearMarks
             | Command::ConfirmDelete
             | Command::CreateDirectory(_)
             | Command::Open(_)
@@ -193,7 +203,7 @@ impl CommandHandler for RootView {
                 CommandResult::Handled
             }
             Command::OpenWithPrompt(path) => self.open_with.show(path),
-            Command::ResetView => {
+            Command::ShowDirectory => {
                 self.is_help_visible = false;
                 self.open_with.hide();
                 self.close_prompt()
@@ -212,11 +222,11 @@ impl CommandHandler for RootView {
                 }
                 CommandResult::Handled
             }
-            Some(Action::ResetView | Action::Quit) if self.is_help_visible => {
+            Some(Action::Dismiss | Action::Quit) if self.is_help_visible => {
                 self.is_help_visible = false;
                 CommandResult::Handled
             }
-            Some(Action::ResetView | Action::Quit) if self.open_with.is_visible() => {
+            Some(Action::Dismiss | Action::Quit) if self.open_with.is_visible() => {
                 self.open_with.hide();
                 CommandResult::Handled
             }
@@ -464,7 +474,8 @@ mod tests {
     }
 
     #[test_case(&Command::Open(PathInfo::try_from("/tmp").unwrap()) ; "a breadcrumb click")]
-    #[test_case(&Command::ResetView ; "a notice click")]
+    #[test_case(&Command::ClearMarks ; "a click on the marks notice")]
+    #[test_case(&Command::ShowDirectory ; "a click on the search notice")]
     fn closing_an_open_prompt_from_underneath_announces_it(command: &Command) {
         let mut root = view();
         root.mode = InputMode::Prompt;
@@ -476,7 +487,8 @@ mod tests {
     }
 
     #[test_case(&Command::Open(PathInfo::try_from("/tmp").unwrap()) ; "a breadcrumb click")]
-    #[test_case(&Command::ResetView ; "a notice click")]
+    #[test_case(&Command::ClearMarks ; "a click on the marks notice")]
+    #[test_case(&Command::ShowDirectory ; "a click on the search notice")]
     fn closing_nothing_announces_nothing(command: &Command) {
         let mut root = view();
 
@@ -602,7 +614,7 @@ mod tests {
     }
 
     #[test]
-    fn the_reset_key_closes_help_without_resetting_the_view() {
+    fn the_dismiss_key_closes_help() {
         let mut root = view();
         root.is_help_visible = true;
 
@@ -615,11 +627,11 @@ mod tests {
     }
 
     #[test]
-    fn reset_view_closes_help() {
+    fn showing_the_directory_closes_help() {
         let mut root = view();
         root.is_help_visible = true;
 
-        root.handle_command(&Command::ResetView);
+        root.handle_command(&Command::ShowDirectory);
 
         assert!(!root.is_help_visible);
     }
@@ -635,12 +647,12 @@ mod tests {
     }
 
     #[test]
-    fn reset_view_closes_the_open_with_picker() {
+    fn showing_the_directory_closes_the_open_with_picker() {
         let mut root = showing_open_with();
 
         assert_eq!(
             CommandResult::Handled,
-            root.handle_command(&Command::ResetView)
+            root.handle_command(&Command::ShowDirectory)
         );
 
         assert!(!root.open_with.is_visible());
@@ -664,7 +676,7 @@ mod tests {
     }
 
     #[test_case(KeyCode::Char('q') ; "the quit key")]
-    #[test_case(KeyCode::Esc ; "the reset key")]
+    #[test_case(KeyCode::Esc ; "the dismiss key")]
     fn a_closing_key_closes_help(code: KeyCode) {
         let mut root = view();
         root.handle_key(KeyCode::Char('?'), KeyModifiers::NONE);
@@ -679,7 +691,7 @@ mod tests {
     }
 
     #[test_case(KeyCode::Char('q') ; "the quit key")]
-    #[test_case(KeyCode::Esc ; "the reset key")]
+    #[test_case(KeyCode::Esc ; "the dismiss key")]
     fn a_closing_key_closes_the_open_with_picker(code: KeyCode) {
         let mut root = showing_open_with();
 

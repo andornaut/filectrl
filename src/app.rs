@@ -311,7 +311,7 @@ mod tests {
         let entry = ClipboardEntry::Copy(vec![dir.file("file.txt", 1)]);
         handlers.handle_command(&Command::SetClipboardEntry(Some(entry)));
 
-        // Esc derives `ResetView`, which clears the clipboard entry.
+        // With nothing else to clear, Esc derives the command that clears the entry.
         let unhandled = broadcast_commands(
             &mut handlers,
             vec![Command::Key(KeyCode::Esc, KeyModifiers::NONE)],
@@ -517,7 +517,7 @@ mod tests {
         let log = Rc::new(RefCell::new(Vec::new()));
         let mut root = Spy::new("root", &log);
         let mut a = Spy::new("a", &log);
-        a.derive_on = Some((Command::SearchTick, Command::ResetView));
+        a.derive_on = Some((Command::SearchTick, Command::ShowDirectory));
         root.children = vec![a, Spy::new("b", &log)];
 
         let mut derived = Vec::new();
@@ -531,7 +531,7 @@ mod tests {
         // Only a key short-circuits: `SelectionChanged` is read by two views.
         assert!(handled);
         assert_eq!(vec!["root", "a", "b"], *log.borrow());
-        assert_eq!(vec![Command::ResetView], derived);
+        assert_eq!(vec![Command::ShowDirectory], derived);
     }
 
     #[test]

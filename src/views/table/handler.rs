@@ -63,7 +63,8 @@ impl CommandHandler for TableView {
                 }
                 self.finish_directory()
             }
-            Command::ResetView => self.reset_view(previous_mode),
+            Command::ClearMarks => self.clear_marks_notifying(),
+            Command::ShowDirectory => self.show_directory(previous_mode),
             Command::StartSearch(_) => {
                 self.content.start_search();
                 self.table_state.select(None);
@@ -276,19 +277,28 @@ impl TableView {
         }
     }
 
-    fn reset_view(&mut self, previous_mode: ListingMode) -> CommandResult {
-        self.clipboard = None;
-        self.clear_marks();
-        let had_filter = !self.content.filter().is_empty();
-        self.content.clear_filter();
-        match previous_mode {
-            ListingMode::Search | ListingMode::Bookmarks => {
-                self.table_state.select(None);
-                vec![self.selection_changed(), Command::RefreshDirectory].into()
-            }
-            ListingMode::Normal if had_filter => self.sort(),
-            ListingMode::Normal => CommandResult::Handled,
+    /// The newest thing Esc can clear here. See `RootView::next_to_dismiss`.
+    pub(in crate::views) fn next_to_dismiss(&self) -> Option<Command> {
+        if self.has_marks() {
+            Some(Command::ClearMarks)
+        } else if !self.content.filter().is_empty() {
+            Some(Command::FilterChanged(String::new()))
+        } else if self.content.mode() != ListingMode::Normal {
+            Some(Command::ShowDirectory)
+        } else {
+            None
         }
+    }
+
+    /// Leaves search results or the bookmarks; the refresh lists the directory.
+    fn show_directory(&mut self, previous_mode: ListingMode) -> CommandResult {
+        if previous_mode == ListingMode::Normal {
+            return CommandResult::Handled;
+        }
+        self.clear_marks();
+        self.content.clear_filter();
+        self.table_state.select(None);
+        vec![self.selection_changed(), Command::RefreshDirectory].into()
     }
 }
 
@@ -340,12 +350,12 @@ mod tests {
     }
 
     #[test]
-    fn resetting_a_filtered_listing_clears_the_filter_and_re_sorts() {
+    fn an_empty_filter_shows_every_entry_and_re_sorts() {
         let (_dir, mut table) = marked_table();
         table.handle_command(&Command::FilterChanged("a".to_string()));
         assert_eq!(1, table.content.len());
 
-        let result = table.handle_command(&Command::ResetView);
+        let result = table.handle_command(&Command::FilterChanged(String::new()));
 
         assert_eq!("", table.content.filter());
         assert_eq!(3, table.content.len());
@@ -389,27 +399,28 @@ mod tests {
     }
 
     #[test]
-    fn resetting_drops_the_marks_and_the_clipboard_highlight() {
+    fn clearing_the_marks_keeps_the_clipboard_highlight() {
         let (_dir, mut table) = marked_table();
         table.handle_command(&Command::SetClipboardEntry(Some(ClipboardEntry::Copy(
             table.marked_paths(),
         ))));
         assert!(table.clipboard.is_some());
 
-        table.handle_command(&Command::ResetView);
+        table.handle_command(&Command::ClearMarks);
 
         assert!(!table.has_marks());
-        assert!(table.clipboard.is_none());
+        assert!(table.clipboard.is_some());
     }
 
     #[test]
-    fn resetting_an_unfiltered_listing_reorders_nothing() {
+    fn showing_the_directory_already_shown_changes_nothing() {
         let (_dir, mut table) = marked_table();
 
-        let result = table.handle_command(&Command::ResetView);
+        let result = table.handle_command(&Command::ShowDirectory);
 
         assert_eq!(CommandResult::Handled, result);
         assert_eq!(Some(2), table.table_state.selected());
+        assert!(table.has_marks());
     }
 
     /// A non-terminal update and the terminal one for the same task.

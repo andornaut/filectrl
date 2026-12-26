@@ -351,7 +351,7 @@ impl FileSystem {
         CommandResult::NotHandled
     }
 
-    /// Full search teardown (Esc / `ResetView`). The thread's final `ExitedSearch`
+    /// Full search teardown (Esc / `ShowDirectory`). The thread's final `ExitedSearch`
     /// is then ignored.
     fn cancel_search(&mut self) {
         self.cancellables.retain(|c| match c {
@@ -1662,7 +1662,7 @@ mod tests {
         assert_eq!(1, listed.len());
         assert!(file_system.current_load.is_none());
 
-        file_system.handle_command(&Command::ResetView);
+        file_system.handle_command(&Command::ShowDirectory);
         let _ = file_system.handle_command(&Command::RefreshDirectory);
         let watched = file_system.watcher.as_ref().unwrap().watched_directory();
         assert_eq!(Some(root.path().to_path_buf()), watched);

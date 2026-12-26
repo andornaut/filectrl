@@ -37,7 +37,8 @@ tmux -L fcverify send-keys -t fc Enter
 
 Useful keys: `V`+`j` range-mark, `y` copy, `x` cut, `p` paste, `d` delete
 (`y` confirms), `K` cancel operation, `c` new directory, `/` search, `Ctrl+l`
-clear alerts, `Esc` clear clipboard/marks.
+clear alerts, `Esc` clear one of marks, filter, search or bookmarks, clipboard,
+in that order.
 
 Row positions depend on content. From the top: the breadcrumbs (one row, more
 when the path wraps), the column header, then the listing. From the bottom: the

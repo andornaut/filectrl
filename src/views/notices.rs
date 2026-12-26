@@ -58,7 +58,7 @@ impl NoticesView {
     pub fn new(keybindings: &KeyBindings) -> Self {
         let hint = format!(
             "(Press {} to clear)",
-            keybindings.hint_for(&[Action::ResetView])
+            keybindings.hint_for(&[Action::Dismiss])
         );
         let cancel_hint = format!(
             "(Press {} to cancel)",
@@ -91,7 +91,7 @@ impl NoticesView {
             .clipboard_entry
             .as_ref()
             .map(|e| Notice::Clipboard(e.clone()));
-        let marked = if !self.hide_marked && clipboard.is_none() && self.mark_count > 0 {
+        let marked = if !self.hide_marked && self.mark_count > 0 {
             Some(Notice::Marked {
                 count: self.mark_count,
                 range: self.range,
@@ -218,11 +218,11 @@ mod tests {
     }
 
     #[test]
-    fn clipboard_suppresses_the_marked_notice() {
+    fn the_marked_notice_is_shown_beside_the_clipboard() {
         let mut v = view();
         v.clipboard_entry = Some(clipboard_entry());
         v.mark_count = 3;
-        assert_eq!(tags(&v.build_notices()), vec!["clipboard"]);
+        assert_eq!(tags(&v.build_notices()), vec!["marked", "clipboard"]);
     }
 
     #[test]
@@ -554,7 +554,7 @@ mod tests {
             [Notice::SearchFinished { query, results: 42 }] if query == "q"
         ));
 
-        v.handle_command(&Command::ResetView);
+        v.handle_command(&Command::ShowDirectory);
         assert!(v.notices.is_empty());
     }
 
@@ -625,30 +625,45 @@ mod tests {
     }
 
     #[test]
-    fn reset_view_clears_the_clipboard_filter_and_marks() {
+    fn showing_the_directory_clears_the_filter_and_marks_but_not_the_clipboard() {
         let mut v = view();
         v.handle_command(&Command::FilterChanged("f".into()));
         v.mark_count = 2;
         v.clipboard_entry = Some(clipboard_entry());
 
-        v.handle_command(&Command::ResetView);
+        v.handle_command(&Command::ShowDirectory);
 
-        assert!(v.notices.is_empty());
+        assert_eq!(tags(&v.notices), vec!["clipboard"]);
         assert_eq!(0, v.mark_count);
     }
 
     #[test]
-    fn a_click_resets_the_view_only_on_a_dismissable_notice() {
+    fn a_click_clears_only_what_its_notice_names() {
         use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 
         let mut v = view();
         let (tx, _rx) = mpsc::channel();
         let (_at, initial, _cancel) = ActiveTask::new(tx, copy_kind(), 100);
         v.handle_command(&Command::Progress(initial));
+        v.handle_command(&Command::StartSearch("q".into()));
         v.handle_command(&Command::FilterChanged("f".into()));
-        assert_eq!(tags(&v.notices), vec!["progress", "operations", "filter"]);
+        v.handle_command(&Command::SetClipboardEntry(Some(clipboard_entry())));
+        v.mark_count = 2;
+        v.rebuild_notices();
+        assert_eq!(
+            tags(&v.notices),
+            vec![
+                "progress",
+                "operations",
+                "search_loading",
+                "search",
+                "marked",
+                "clipboard",
+                "filter"
+            ]
+        );
         // Below the top of the screen, so a row is read relative to the view.
-        v.area = Rect::new(0, 5, 40, 3);
+        v.area = Rect::new(0, 5, 40, 7);
         let mut click = |row| {
             v.handle_mouse(MouseEvent {
                 kind: MouseEventKind::Down(MouseButton::Left),
@@ -659,7 +674,18 @@ mod tests {
         };
 
         assert_eq!(CommandResult::Handled, click(5));
-        assert_eq!(CommandResult::from(Command::ResetView), click(7));
+        assert_eq!(CommandResult::Handled, click(6));
+        assert_eq!(CommandResult::from(Command::ShowDirectory), click(7));
+        assert_eq!(CommandResult::from(Command::ShowDirectory), click(8));
+        assert_eq!(CommandResult::from(Command::ClearMarks), click(9));
+        assert_eq!(
+            CommandResult::from(Command::SetClipboardEntry(None)),
+            click(10)
+        );
+        assert_eq!(
+            CommandResult::from(Command::FilterChanged(String::new())),
+            click(11)
+        );
     }
 
     #[test]

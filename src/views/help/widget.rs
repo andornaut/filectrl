@@ -127,7 +127,7 @@ fn build_bookmarks_keybindings(kb: &KeyBindings) -> Vec<Row> {
             "Rename, delete the bookmark",
             k(&[Action::Rename, Action::Delete]),
         ),
-        ("Leave the bookmarks", k(&[Action::ResetView])),
+        ("Leave the bookmarks", k(&[Action::Dismiss])),
     ]
 }
 
@@ -163,11 +163,7 @@ fn build_open_with_keybindings(kb: &KeyBindings) -> Vec<Row> {
         ("Page down, up", k(&[Action::PageDown, Action::PageUp])),
         ("Open with the selected application", k(&[Action::Open])),
         ("Open with a numbered application", "1-9".into()),
-        ("Close the picker", k(&[Action::OpenWith])),
-        (
-            "Close the picker and reset the view",
-            k(&[Action::ResetView]),
-        ),
+        ("Close the picker", k(&[Action::OpenWith, Action::Dismiss])),
     ]
 }
 
@@ -244,7 +240,7 @@ fn build_normal_keybindings(kb: &KeyBindings) -> Vec<Row> {
             "Clear alerts, progress",
             k(&[Action::ClearAlerts, Action::ClearProgress]),
         ),
-        ("Reset view, leave bookmarks", k(&[Action::ResetView])),
+        ("Clear marks, filter, search, copy", k(&[Action::Dismiss])),
         ("Toggle help", k(&[Action::ToggleHelp])),
         ("Quit", k(&[Action::Quit])),
     ]
@@ -361,7 +357,7 @@ mod tests {
     #[test_case("Paste Conflict", "Replace every collision the paste meets", "O (Uppercase)" ; "overwrite all")]
     #[test_case("Paste Conflict", "Abandon the rest of the paste", "Esc" ; "abandoning a paste")]
     #[test_case("Open With", "Open with a numbered application", "1-9" ; "the row numbers")]
-    #[test_case("Open With", "Close the picker", "o" ; "closing the picker")]
+    #[test_case("Open With", "Close the picker", "o, Esc" ; "closing the picker")]
     #[test_case("Open With", "Select first, last application", "Home/g/^, End/G (Uppercase)/$" ; "the first and last rows")]
     #[test_case("Open With", "Page down, up", "PgDn/Ctrl+d/Ctrl+f, PgUp/Ctrl+u/Ctrl+b" ; "paging")]
     fn the_help_lists_the_conflict_and_picker_keys(section: &str, label: &str, keys: &str) {

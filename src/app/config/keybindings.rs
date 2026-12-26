@@ -11,8 +11,8 @@ pub enum Action {
     CancelTask,
     ClearAlerts,
     ClearProgress,
+    Dismiss,
     Quit,
-    ResetView,
     ToggleHelp,
 
     // Navigation (filesystem)
@@ -124,7 +124,7 @@ macro_rules! keybindings {
             /// Converts TOML fields into (normal, prompt) binding lists.
             fn to_bindings(&self) -> Result<(BindingList, BindingList)> {
                 // Hardcoded-only actions, listed so their hardcoded keys reach the action map.
-                let mut normal: BindingList = vec![(Action::ResetView, vec![])];
+                let mut normal: BindingList = vec![(Action::Dismiss, vec![])];
                 let mut prompt: BindingList = vec![
                     (Action::PromptCancel, vec![]),
                     (Action::PromptAcceptSuggestion, vec![]),
@@ -160,7 +160,7 @@ macro_rules! keybindings {
                 match self {
                     $(Action::$n_action => stringify!($n_field),)+
                     $(Action::$p_action => stringify!($p_field),)+
-                    Action::ResetView => "the hardcoded reset view",
+                    Action::Dismiss => "the hardcoded dismiss",
                     Action::PromptCancel => "the hardcoded prompt cancel",
                     Action::PromptAcceptSuggestion => "the hardcoded accept suggestion",
                     Action::PromptNextSuggestion => "the hardcoded next suggestion",
@@ -373,7 +373,7 @@ const HARDCODED_NORMAL: &[(Action, &[KeyCombo])] = &[
         &[KeyCombo::new(KeyCode::PageDown, KeyModifiers::NONE)],
     ),
     (
-        Action::ResetView,
+        Action::Dismiss,
         &[KeyCombo::new(KeyCode::Esc, KeyModifiers::NONE)],
     ),
 ];
@@ -823,7 +823,7 @@ mod tests {
     #[test_case(KeyCode::End => Some(Action::SelectLast) ; "end")]
     #[test_case(KeyCode::PageUp => Some(Action::PageUp) ; "page up")]
     #[test_case(KeyCode::PageDown => Some(Action::PageDown) ; "page down")]
-    #[test_case(KeyCode::Esc => Some(Action::ResetView) ; "esc")]
+    #[test_case(KeyCode::Esc => Some(Action::Dismiss) ; "esc")]
     fn a_hardcoded_normal_key_resolves_to_its_action(code: KeyCode) -> Option<Action> {
         default_keybindings().normal_action(code, KeyModifiers::NONE)
     }
@@ -874,7 +874,7 @@ mod tests {
         .unwrap_err()
         .to_string();
         assert_eq!(
-            "Key \"Esc\" is bound to both the hardcoded reset view and quit",
+            "Key \"Esc\" is bound to both the hardcoded dismiss and quit",
             err
         );
     }
@@ -1041,7 +1041,7 @@ mod tests {
     fn hardcoded_only_actions_resolve_through_the_action_maps() {
         let kb = default_keybindings();
         assert_eq!(
-            Some(Action::ResetView),
+            Some(Action::Dismiss),
             kb.normal_action(KeyCode::Esc, KeyModifiers::NONE)
         );
         assert_eq!(

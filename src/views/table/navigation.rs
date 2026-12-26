@@ -671,7 +671,7 @@ mod tests {
         assert_eq!(vec!["hit"], visible_names(&table));
 
         // Esc, then the refresh it asks for.
-        table.handle_command(&Command::ResetView);
+        table.handle_command(&Command::ShowDirectory);
         table.handle_command(&Command::RefreshedDirectory {
             directory: fx.directory(),
             generation: 1,
@@ -1170,7 +1170,7 @@ mod tests {
         });
         table.select(0);
 
-        let result = table.handle_command(&Command::ResetView);
+        let result = table.handle_command(&Command::ShowDirectory);
 
         assert_eq!(
             result.into_commands(),

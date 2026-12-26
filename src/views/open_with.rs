@@ -45,7 +45,7 @@ impl OpenWithView {
             content_area: Rect::default(),
             hint: format!(
                 "(Press {} to close)",
-                kb.hint_for(&[Action::OpenWith, Action::ResetView])
+                kb.hint_for(&[Action::OpenWith, Action::Dismiss])
             ),
             inner_height: 0,
             is_visible: false,

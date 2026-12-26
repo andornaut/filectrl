@@ -23,7 +23,7 @@ impl CommandHandler for BreadcrumbsView {
                 self.set_directory(&directory.clone())
             }
             // A search walks the directory behind the bookmarks.
-            Command::StartSearch(_) | Command::ResetView => self.restore_directory(),
+            Command::StartSearch(_) | Command::ShowDirectory => self.restore_directory(),
             Command::Bookmarks { .. } => {
                 self.set_path(&Config::global().bookmarks_dir());
                 self.positions.clear();

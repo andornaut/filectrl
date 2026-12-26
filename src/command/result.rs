@@ -100,8 +100,9 @@ mod tests {
             CommandResult::from(Command::Quit).into_commands()
         );
         assert_eq!(
-            vec![Command::Quit, Command::ResetView],
-            CommandResult::HandledWithMany(vec![Command::Quit, Command::ResetView]).into_commands()
+            vec![Command::Quit, Command::ShowDirectory],
+            CommandResult::HandledWithMany(vec![Command::Quit, Command::ShowDirectory])
+                .into_commands()
         );
     }
 
@@ -113,8 +114,8 @@ mod tests {
             vec![Command::Quit].into()
         );
         assert_eq!(
-            CommandResult::HandledWithMany(vec![Command::Quit, Command::ResetView]),
-            vec![Command::Quit, Command::ResetView].into()
+            CommandResult::HandledWithMany(vec![Command::Quit, Command::ShowDirectory]),
+            vec![Command::Quit, Command::ShowDirectory].into()
         );
     }
 }

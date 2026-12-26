@@ -24,7 +24,9 @@ impl CommandHandler for PromptView {
             // Any close of a filter prompt without submitting restores the original filter, as Esc
             // does.
             Command::CancelPrompt => self.restore_filter(),
-            Command::FilterChanged(_) | Command::NavigatedDirectory { .. } | Command::ResetView => {
+            Command::FilterChanged(_)
+            | Command::NavigatedDirectory { .. }
+            | Command::ShowDirectory => {
                 self.live_filter.clone_from(&self.initial_text);
                 CommandResult::NotHandled
             }

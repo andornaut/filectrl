@@ -466,10 +466,10 @@ mod tests {
     fn everything_already_queued_is_received_as_one_batch() {
         let (tx, rx) = mpsc::channel();
         tx.send(Command::SearchTick).unwrap();
-        tx.send(Command::ResetView).unwrap();
+        tx.send(Command::ShowDirectory).unwrap();
 
         assert_eq!(
-            vec![Command::SearchTick, Command::ResetView],
+            vec![Command::SearchTick, Command::ShowDirectory],
             receive_commands(&rx)
         );
     }

@@ -26,7 +26,7 @@ impl CommandHandler for NoticesView {
                 self.hide_marked = true;
                 CommandResult::NotHandled
             }
-            Command::NavigatedDirectory { .. } => {
+            Command::NavigatedDirectory { .. } | Command::ShowDirectory => {
                 self.filter.clear();
                 self.mark_count = 0;
                 CommandResult::Handled
@@ -63,12 +63,6 @@ impl CommandHandler for NoticesView {
             // The indicator position derives from elapsed time; a tick only wakes the event loop.
             Command::SearchTick => return CommandResult::Handled,
             Command::Progress(task) => self.update_tasks(task.clone()),
-            Command::ResetView => {
-                self.clipboard_entry = None;
-                self.filter.clear();
-                self.mark_count = 0;
-                CommandResult::Handled
-            }
             Command::SetClipboardEntry(entry) => {
                 self.clipboard_entry.clone_from(entry);
                 CommandResult::NotHandled
@@ -123,15 +117,15 @@ impl CommandHandler for NoticesView {
             MouseEventKind::Down(MouseButton::Left) => {
                 let y = event.row.saturating_sub(self.area.y) as usize;
                 match self.notices.get(y) {
+                    Some(Notice::Clipboard(_)) => Command::SetClipboardEntry(None).into(),
+                    Some(Notice::Filter(_)) => Command::FilterChanged(String::new()).into(),
+                    Some(Notice::Marked { .. }) => Command::ClearMarks.into(),
                     Some(
-                        Notice::Clipboard(_)
-                        | Notice::Filter(_)
-                        | Notice::Marked { .. }
-                        | Notice::Search(_)
+                        Notice::Search(_)
                         | Notice::SearchCancelled(_)
                         | Notice::SearchFinished { .. }
                         | Notice::SearchLoading,
-                    ) => Command::ResetView.into(),
+                    ) => Command::ShowDirectory.into(),
                     _ => CommandResult::Handled,
                 }
             }

@@ -216,7 +216,8 @@ pub enum Command {
         mark_count: usize,
         range: bool,
     },
-    ResetView, // Returns to Normal mode; clears clipboard, filter, marks, and help
+    ClearMarks,    // Intent: TableView clears the marks and range mode
+    ShowDirectory, // Leaves search results or bookmarks, with their filter and marks
 
     // Alerts
     AlertError(String),

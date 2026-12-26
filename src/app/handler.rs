@@ -17,7 +17,7 @@ impl CommandHandler for Handlers {
 
     fn handle_command(&mut self, command: &Command) -> CommandResult {
         match command {
-            Command::SetClipboardEntry(None) | Command::ResetView => {
+            Command::SetClipboardEntry(None) => {
                 if let Err(error) = self.clipboard.clear() {
                     return Command::AlertError(format!(
                         "Failed to clear the clipboard: {error:#}"
@@ -76,7 +76,7 @@ impl CommandHandler for Handlers {
         match Config::global().keybindings.normal_action(code, modifiers) {
             Some(Action::CancelTask) => Command::CancelTask.into(),
             // Over help or the picker, RootView closes the overlay instead.
-            Some(Action::Quit | Action::ResetView) if self.root.is_overlay_visible() => {
+            Some(Action::Quit | Action::Dismiss) if self.root.is_overlay_visible() => {
                 CommandResult::NotHandled
             }
             // Confirmed first, since quitting ends any running file operation.
@@ -84,10 +84,10 @@ impl CommandHandler for Handlers {
                 0 => Command::Quit.into(),
                 tasks => Command::OpenPrompt(PromptAction::ConfirmQuit(tasks)).into(),
             },
-            // Only Esc clears errors; a reset from a notice click does not.
-            Some(Action::ResetView) => {
+            // Only Esc clears errors; a notice click does not.
+            Some(Action::Dismiss) => {
                 self.root.clear_alerts();
-                Command::ResetView.into()
+                self.root.next_to_dismiss().into()
             }
             _ => CommandResult::NotHandled,
         }
@@ -119,11 +119,11 @@ mod tests {
     };
 
     #[test]
-    fn the_reset_key_resets_the_view_unless_help_is_shown() {
+    fn the_dismiss_key_is_left_to_help_while_it_is_shown() {
         let fixture = TempDir::new("handler");
         let mut handlers = handlers(&fixture);
         assert_eq!(
-            CommandResult::from(Command::ResetView),
+            CommandResult::from(Command::SetClipboardEntry(None)),
             handlers.handle_key(KeyCode::Esc, KeyModifiers::NONE)
         );
 
@@ -137,7 +137,7 @@ mod tests {
     }
 
     #[test_case(KeyCode::Char('q') ; "the quit key")]
-    #[test_case(KeyCode::Esc ; "the reset key")]
+    #[test_case(KeyCode::Esc ; "the dismiss key")]
     fn a_closing_key_over_help_is_left_to_the_overlay(code: KeyCode) {
         let fixture = TempDir::new("handler");
         let mut handlers = handlers(&fixture);
@@ -222,7 +222,7 @@ mod tests {
         let error = Command::AlertError("boom".into());
 
         broadcast_commands(&mut handlers, vec![error.clone()]);
-        broadcast_commands(&mut handlers, vec![Command::ResetView]);
+        broadcast_commands(&mut handlers, vec![Command::ShowDirectory]);
         assert_eq!(1, handlers.root.alert_count(), "a notice click");
 
         broadcast_commands(
@@ -230,6 +230,64 @@ mod tests {
             vec![Command::Key(KeyCode::Esc, KeyModifiers::NONE)],
         );
         assert_eq!(0, handlers.root.alert_count(), "Esc");
+    }
+
+    /// What the next Esc clears, and whether there is an entry to paste.
+    fn left(handlers: &mut Handlers, dest: &PathInfo) -> (Command, bool) {
+        let can_paste = !matches!(
+            Command::try_from(handlers.handle_command(&Command::Paste(dest.clone()))),
+            Ok(Command::AlertWarn(_))
+        );
+        (handlers.root.next_to_dismiss(), can_paste)
+    }
+
+    #[test_case(true ; "cut before searching")]
+    #[test_case(false ; "searched before cutting")]
+    fn each_dismissal_clears_one_thing_and_the_clipboard_last(cut_first: bool) {
+        let fixture = TempDir::new("handler");
+        let mut handlers = handlers(&fixture);
+        let (dir, file) = (fixture.directory(), fixture.file("file.txt", 1));
+        let cut = Command::SetClipboardEntry(Some(ClipboardEntry::Move(vec![file.clone()])));
+        // Loading the directory is generation 1, so the search is 2.
+        let search = vec![
+            Command::StartSearch("file".into()),
+            Command::ListingBatch {
+                items: vec![file],
+                generation: 2,
+            },
+            Command::FilterChanged("txt".into()),
+        ];
+        let opened = handlers
+            .file_system
+            .run_once(Some(fixture.path().to_path_buf()))
+            .unwrap();
+        broadcast_commands(&mut handlers, opened);
+        let key = |code| vec![Command::Key(code, KeyModifiers::NONE)];
+        if cut_first {
+            broadcast_commands(&mut handlers, vec![cut]);
+            broadcast_commands(&mut handlers, search);
+        } else {
+            broadcast_commands(&mut handlers, search);
+            // Marking clears the clipboard, so the mark comes before the cut.
+            broadcast_commands(&mut handlers, key(KeyCode::Char('v')));
+            broadcast_commands(&mut handlers, vec![cut]);
+            assert_eq!((Command::ClearMarks, true), left(&mut handlers, &dir));
+            broadcast_commands(&mut handlers, key(KeyCode::Esc));
+        }
+
+        assert_eq!(
+            (Command::FilterChanged(String::new()), true),
+            left(&mut handlers, &dir)
+        );
+        broadcast_commands(&mut handlers, key(KeyCode::Esc));
+        assert_eq!((Command::ShowDirectory, true), left(&mut handlers, &dir));
+        broadcast_commands(&mut handlers, key(KeyCode::Esc));
+        assert_eq!(
+            (Command::SetClipboardEntry(None), true),
+            left(&mut handlers, &dir)
+        );
+        broadcast_commands(&mut handlers, key(KeyCode::Esc));
+        assert!(!left(&mut handlers, &dir).1);
     }
 
     #[test]
@@ -284,16 +342,18 @@ mod tests {
         assert!(message.starts_with("Failed to access "), "{message}");
     }
 
-    #[test_case(&Command::ResetView ; "resetting the view")]
-    #[test_case(&Command::SetClipboardEntry(None) ; "clearing the entry")]
-    fn the_clipboard_entry_is_cleared_by(clear: &Command) {
+    #[test]
+    fn clearing_the_clipboard_entry_leaves_nothing_to_paste() {
         let fixture = TempDir::new("handler");
         let mut handlers = handlers(&fixture);
         handlers.handle_command(&Command::SetClipboardEntry(Some(ClipboardEntry::Copy(
             vec![fixture.file("file.txt", 1)],
         ))));
 
-        assert_eq!(CommandResult::Handled, handlers.handle_command(clear));
+        assert_eq!(
+            CommandResult::Handled,
+            handlers.handle_command(&Command::SetClipboardEntry(None))
+        );
 
         assert!(matches!(
             Command::try_from(handlers.handle_command(&Command::Paste(fixture.directory()))),
@@ -372,7 +432,7 @@ mod tests {
 
     #[test_case(KeyCode::Char('q'), KeyModifiers::NONE => CommandResult::from(Command::Quit) ; "quit while idle")]
     #[test_case(KeyCode::Char('K'), KeyModifiers::SHIFT => CommandResult::from(Command::CancelTask) ; "cancel task")]
-    #[test_case(KeyCode::Esc, KeyModifiers::NONE => CommandResult::from(Command::ResetView) ; "reset view")]
+    #[test_case(KeyCode::Esc, KeyModifiers::NONE => CommandResult::from(Command::SetClipboardEntry(None)) ; "dismiss with nothing else to clear")]
     #[test_case(KeyCode::Char('j'), KeyModifiers::NONE => CommandResult::NotHandled ; "an action another handler owns")]
     fn a_global_key_becomes_its_command(code: KeyCode, modifiers: KeyModifiers) -> CommandResult {
         let fixture = TempDir::new("handler");

@@ -127,7 +127,7 @@ impl ListingMode {
     /// The mode after `command`, or `None` when it does not change the mode.
     pub(super) fn transition(command: &Command) -> Option<Self> {
         match command {
-            Command::NavigatedDirectory { .. } | Command::ResetView => Some(Self::Normal),
+            Command::NavigatedDirectory { .. } | Command::ShowDirectory => Some(Self::Normal),
             Command::StartSearch(_) => Some(Self::Search),
             Command::Bookmarks { .. } => Some(Self::Bookmarks),
             _ => None,
@@ -278,7 +278,7 @@ mod tests {
         );
         assert_eq!(
             Some(ListingMode::Normal),
-            ListingMode::transition(&Command::ResetView)
+            ListingMode::transition(&Command::ShowDirectory)
         );
         assert_eq!(
             Some(ListingMode::Search),

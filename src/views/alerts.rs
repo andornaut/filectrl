@@ -329,13 +329,13 @@ mod tests {
         assert_eq!(vec!["raised by the key", "earlier error"], left);
     }
 
-    /// Only Esc clears alerts, not a notice click's reset.
+    /// Only Esc clears alerts, not a click on a notice.
     #[test]
-    fn a_reset_command_leaves_the_alerts() {
+    fn showing_the_directory_leaves_the_alerts() {
         let mut v = view();
         v.add_alert(AlertKind::Error, "boom".into());
 
-        v.handle_command(&Command::ResetView);
+        v.handle_command(&Command::ShowDirectory);
 
         assert_eq!(1, v.alerts.len());
     }

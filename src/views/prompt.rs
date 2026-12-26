@@ -967,10 +967,10 @@ mod tests {
     }
 
     /// A close from beneath (e.g. opening a file) restores the filter like Esc; one after a submit,
-    /// new listing, or reset does not.
+    /// new listing, or return to the directory does not.
     #[test_case(None => vec![Command::FilterEdited("fo".to_string())] ; "a close alone")]
     #[test_case(Some(Command::FilterChanged("foo".to_string())) => Vec::<Command>::new() ; "after a submit")]
-    #[test_case(Some(Command::ResetView) => Vec::<Command>::new() ; "after a reset")]
+    #[test_case(Some(Command::ShowDirectory) => Vec::<Command>::new() ; "after showing the directory")]
     fn a_filter_prompt_closed_without_esc_puts_back_the_opening_filter(
         before: Option<Command>,
     ) -> Vec<Command> {
