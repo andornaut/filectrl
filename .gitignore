@@ -18,3 +18,7 @@ GEMINI.md
 !/.agents/skills/
 /.claude/*
 !/.claude/skills
+
+# Coordination Kit
+/.*-kit/
+/node_modules/

@@ -1,0 +1,16 @@
+{
+  "schema": 4,
+  "projects": {
+    "filectrl": {
+      "path": "."
+    }
+  },
+  "launch": {
+    "mode": "bypass",
+    "harnesses": {
+      "claude": {
+        "remoteControl": true
+      }
+    }
+  }
+}
