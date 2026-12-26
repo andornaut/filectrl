@@ -70,12 +70,7 @@ jobs:
         if: runner.os == 'Linux'
         env:
           CHECK_SCRATCH_SIZE: 4g
-        shell: bash
-        run: |
-          source tests/container/stock
-          stock_begin "$PWD"
-          STOCK_NETWORK=bridge stock_run rust:1.100.1 -- sh tests/container/rust test
-          stock_finish
+        run: make test
 
       - name: Lint and test native macOS code
         if: runner.os == 'macOS'
@@ -106,12 +101,7 @@ jobs:
       - name: Run tests
         env:
           CHECK_SCRATCH_SIZE: 4g
-        shell: bash
-        run: |
-          source tests/container/stock
-          stock_begin "$PWD"
-          STOCK_NETWORK=bridge stock_run rust:1.97 -- sh tests/container/rust test
-          stock_finish
+        run: make test FILECTRL_TEST_IMAGE=rust:1.97
 
   # A matrix leg reports as `Test (ubuntu-latest)`, a name that changes whenever
   # the matrix does, and a required check that stops reporting blocks every pull
@@ -157,11 +147,4 @@ jobs:
       - name: Run lint gate
         env:
           CHECK_SCRATCH_SIZE: 4g
-        shell: bash
-        run: |
-          source tests/container/stock
-          stock_begin "$PWD"
-          STOCK_NETWORK=bridge stock_run rust:1.100.1 -- sh tests/container/rust lint
-          STOCK_NETWORK=bridge stock_run node:24.24.0 -- sh tests/container/markdown
-          stock_readonly koalaman/shellcheck:v0.12.0 /bin/shellcheck -x -P SCRIPTDIR tests/container/stock tests/container/check-stock tests/container/rust tests/container/markdown tests/native/run tests/native/check scripts/test-in-container .cargo-husky/hooks/pre-commit
-          stock_finish
+        run: make lint

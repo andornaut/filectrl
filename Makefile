@@ -4,6 +4,6 @@ CHECK_SCRATCH_SIZE ?= 4g
 export FILECTRL_TEST_IMAGE CHECK_SCRATCH_SIZE
 export CHECK_TIMEOUT_SECONDS CHECK_MEMORY CHECK_WORK_SIZE CHECK_TMP_SIZE
 
-.PHONY: check
-check:
-	@./tests/container/check-stock
+.PHONY: check lint test
+check lint test:
+	@./tests/container/check-stock $@
