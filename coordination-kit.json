@@ -4,13 +4,5 @@
     "filectrl": {
       "path": "."
     }
-  },
-  "launch": {
-    "mode": "bypass",
-    "harnesses": {
-      "claude": {
-        "remoteControl": true
-      }
-    }
   }
 }
