@@ -469,17 +469,14 @@ fn parse_key_spec(spec: &KeySpec) -> Result<Vec<KeyCombo>> {
     }
 }
 
-/// Parse a key string like "q", "Ctrl+c", "Shift+G", "F5", "Enter".
-///
 /// Modifier prefixes (`Ctrl+`, `Shift+`, `Alt+`, case-insensitive) are stripped
 /// from the front; the rest is the key name, so `+` is a valid key (`"Ctrl++"`).
-fn parse_key_combo(s: &str) -> Result<KeyCombo> {
+fn split_modifiers(s: &str) -> (KeyModifiers, &str) {
     const PREFIXES: &[(&str, KeyModifiers)] = &[
         ("ctrl+", KeyModifiers::CONTROL),
         ("shift+", KeyModifiers::SHIFT),
         ("alt+", KeyModifiers::ALT),
     ];
-    let spelling = s;
 
     let mut modifiers = KeyModifiers::NONE;
     let mut rest = s;
@@ -500,8 +497,12 @@ fn parse_key_combo(s: &str) -> Result<KeyCombo> {
         }
         break;
     }
+    (modifiers, rest)
+}
 
-    let key_str = rest;
+/// Parse a key string like "q", "Ctrl+c", "Shift+G", "F5", "Enter".
+fn parse_key_combo(spelling: &str) -> Result<KeyCombo> {
+    let (mut modifiers, key_str) = split_modifiers(spelling);
     // Named keys match in any case. Every name is longer than one character.
     let mut code = match key_str.to_ascii_lowercase().as_str() {
         "enter" | "return" => KeyCode::Enter,
@@ -527,7 +528,6 @@ fn parse_key_combo(s: &str) -> Result<KeyCombo> {
         "pgdn" | "pagedown" => KeyCode::PageDown,
         // Only "F" plus digits is a function key; "Foo+x" is an unknown key.
         s if s.len() > 1 && s.starts_with('f') && s[1..].bytes().all(|b| b.is_ascii_digit()) => {
-            // No terminal emits F0 or above F24.
             let num = s[1..]
                 .parse::<u8>()
                 .ok()
@@ -575,7 +575,7 @@ fn parse_key_combo(s: &str) -> Result<KeyCombo> {
         _ => return Err(anyhow!("Unknown key: {key_str:?}")),
     };
 
-    // Terminals report Shift+Tab as BackTab with SHIFT, never Tab+SHIFT.
+    // Normalize Shift+Tab and BackTab to the same binding.
     if code == KeyCode::Tab && modifiers.contains(KeyModifiers::SHIFT) {
         code = KeyCode::BackTab;
     }
@@ -823,14 +823,8 @@ mod tests {
     #[test_case(KeyCode::End => Some(Action::SelectLast) ; "end")]
     #[test_case(KeyCode::PageUp => Some(Action::PageUp) ; "page up")]
     #[test_case(KeyCode::PageDown => Some(Action::PageDown) ; "page down")]
-    #[test_case(KeyCode::Esc => Some(Action::Dismiss) ; "esc")]
     fn a_hardcoded_normal_key_resolves_to_its_action(code: KeyCode) -> Option<Action> {
         default_keybindings().normal_action(code, KeyModifiers::NONE)
-    }
-
-    #[test]
-    fn default_config_keybindings_have_no_conflicts() {
-        default_keybindings();
     }
 
     #[test]

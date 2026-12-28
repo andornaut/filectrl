@@ -16,7 +16,7 @@ use std::{
     env,
     ffi::OsString,
     fmt::Display,
-    fs,
+    fs, io,
     path::{Path, PathBuf},
     sync::{atomic::Ordering, mpsc::Sender},
     thread,
@@ -311,10 +311,26 @@ impl FileSystem {
         let generation = self.current_search_generation;
         let tx = self.command_tx.clone();
         thread::spawn(move || {
-            let items = paths
-                .iter()
-                .filter_map(|path| PathInfo::try_from(path).ok())
-                .collect();
+            let mut items = Vec::with_capacity(paths.len());
+            for path in &paths {
+                match PathInfo::try_from(path) {
+                    Ok(item) => items.push(item),
+                    Err(error) => {
+                        if matches!(
+                            error.downcast_ref::<io::Error>().map(io::Error::kind),
+                            Some(io::ErrorKind::NotFound | io::ErrorKind::NotADirectory)
+                        ) {
+                            continue;
+                        }
+                        // Keep the previous snapshot and its paths for the next refresh.
+                        let _ = tx.send(Command::SearchRefreshFailed {
+                            message: format!("Failed to refresh result {}: {error}", compact(path)),
+                            generation,
+                        });
+                        return;
+                    }
+                }
+            }
             let _ = tx.send(Command::SearchResultsRefreshed { items, generation });
         });
         CommandResult::Handled
@@ -614,8 +630,7 @@ impl FileSystem {
         (started, result.command_result.into_commands())
     }
 
-    /// Starts a paste. Sources run one at a time so that a name already taken
-    /// in the destination can be answered for before the next source starts.
+    /// Starts a paste, checking each destination before queuing its source.
     fn start_paste(&mut self, is_move: bool, srcs: &[PathInfo], dest: &PathInfo) -> CommandResult {
         // The conflict prompt captures keys while open, so no paste is waiting.
         debug_assert!(self.pending_paste.is_none(), "a paste is still asking");
@@ -624,7 +639,7 @@ impl FileSystem {
         self.advance_paste()
     }
 
-    /// Runs queued sources until one needs a conflict answer or the batch is done.
+    /// Queues sources until a collision needs an answer or the queue is exhausted.
     fn advance_paste(&mut self) -> CommandResult {
         let Some(mut pending) = self.pending_paste.take() else {
             return CommandResult::Handled;
@@ -1532,15 +1547,18 @@ mod tests {
         let mut file_system = test_file_system(&bookmarks, tx);
         let root = TempDir::new("fs_search_refresh");
         let gone = root.file("gone", 1);
+        let nested = root.nested("parent", "nested");
         let changed = root.file("changed", 1);
         file_system.directory = Some(PathInfo::try_from(root.path()).unwrap());
         file_system.current_search_generation = 5;
         file_system.searching();
         file_system.handle_command(&Command::ListingBatch {
-            items: vec![gone.clone(), changed.clone()],
+            items: vec![gone.clone(), nested, changed.clone()],
             generation: 5,
         });
         fs::remove_file(&gone.path).unwrap();
+        fs::rename(root.join("parent"), root.join("moved")).unwrap();
+        fs::write(root.join("parent"), b"file").unwrap();
         fs::write(&changed.path, b"longer").unwrap();
 
         let result = file_system.handle_command(&Command::RefreshDirectory);
@@ -1558,6 +1576,41 @@ mod tests {
             .map(|item| (item.path.clone(), item.size))
             .collect();
         assert_eq!(vec![(changed.path.clone(), 6)], read);
+    }
+
+    #[test]
+    fn an_unreadable_result_keeps_the_snapshot_and_warns_only_the_current_search() {
+        let bookmarks = TempDir::reserved("fs_bookmarks");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        let root = TempDir::new("fs_search_unreadable");
+        let hit = root.nested("parent", "hit");
+        file_system.current_search_generation = 5;
+        file_system.searching();
+        file_system.search_batch(std::slice::from_ref(&hit), 5);
+
+        // A loop in the parent fails even when permissions are unrestricted.
+        fs::rename(root.join("parent"), root.join("saved")).unwrap();
+        std::os::unix::fs::symlink("parent", root.join("parent")).unwrap();
+        let error = hit.path.symlink_metadata().unwrap_err();
+        assert_eq!(Some(nix::libc::ELOOP), error.raw_os_error());
+
+        file_system.handle_command(&Command::RefreshDirectory);
+        let failure = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(
+            CommandResult::from(Command::AlertWarn(format!(
+                "Failed to refresh result {}: {error}",
+                compact(&hit.path)
+            ))),
+            file_system.handle_command(&failure)
+        );
+        assert_eq!(vec![hit.path], file_system.search_results);
+
+        file_system.handle_command(&Command::ShowDirectory);
+        assert_eq!(CommandResult::Handled, file_system.handle_command(&failure));
+        file_system.current_search_generation = 6;
+        file_system.searching();
+        assert_eq!(CommandResult::Handled, file_system.handle_command(&failure));
     }
 
     #[test]

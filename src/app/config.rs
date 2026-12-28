@@ -55,8 +55,7 @@ struct PlatformOpeners {
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct UiConfig {
     pub double_click_interval_milliseconds: u16,
-    /// Whether `$LS_COLORS` is applied over the theme's file type colors. Not a theme
-    /// setting, so an included theme cannot turn it off.
+    /// Whether to apply `$LS_COLORS` over the theme's file type colors.
     pub use_ls_colors: bool,
     pub natural_sort: bool,
     pub show_hidden_files: bool,

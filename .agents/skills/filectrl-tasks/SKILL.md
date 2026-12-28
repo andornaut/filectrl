@@ -7,7 +7,7 @@ description: Step-by-step checklists for common FileCtrl changes. Use when addin
 
 ## Adding a keyboard binding
 
-1. Add an `Action` variant in `src/app/config/keybindings.rs`, in its mode's group
+1. Add an `Action` variant in `src/app/config/keybindings.rs` and map its configuration field to the action under the appropriate mode in `keybindings!`
 2. Add the default binding under `[keybindings]` in `src/app/config/default_config.toml`
 3. Handle the action in the owning view's `handle_key` (e.g. `src/views/table/handler.rs`)
 4. Add the help label in `src/views/help/widget.rs`, which feeds both the help view and `--print-keybindings`

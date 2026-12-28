@@ -56,8 +56,8 @@ impl CommandHandler for TableView {
                 self.search_results_refreshed(items, *generation)
             }
             Command::DirectoryListingComplete { generation } => {
-                // A cancelled load still reports completion, and the bookmarks
-                // view does not bump the generation, so require an in-flight load.
+                // A completion already in flight can arrive after bookmarks replace
+                // the listing without changing the generation.
                 if *generation != self.stream_generation || !self.content.is_loading() {
                     return CommandResult::Handled;
                 }
@@ -88,7 +88,6 @@ impl CommandHandler for TableView {
                 // Its snapshot is the only report of the mark count here.
                 self.sort_keeping_marks()
             }
-            // The bookmarks view has no watcher; reload once a task finishes.
             Command::Progress(task) => {
                 if self.content.is_showing_bookmarks() && task.is_terminal() {
                     Command::GetBookmarks.into()

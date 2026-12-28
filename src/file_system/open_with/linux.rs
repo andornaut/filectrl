@@ -36,18 +36,10 @@ pub(super) fn candidates_for(path: &Path) -> Result<Vec<AppCandidate>> {
     .map(str::to_string) else {
         return Ok(Vec::new());
     };
-    let ids = gio(&["mime".into(), "--".into(), content_type.clone().into()])?
+    let candidates = gio(&["mime".into(), "--".into(), content_type.clone().into()])?
         .as_deref()
-        .map(parse_mime_apps)
+        .map(|text| mime_candidates(&data_dirs(), path, text))
         .unwrap_or_default();
-    let data_dirs = data_dirs();
-    let mut candidates: Vec<AppCandidate> = ids
-        .iter()
-        .filter_map(|id| to_candidate(&data_dirs, path, id))
-        .collect();
-    if let Some(first) = candidates.first_mut() {
-        first.is_default = true;
-    }
     debug!(
         "Found {} application(s) for {} ({content_type}) in {:?}",
         candidates.len(),
@@ -90,21 +82,40 @@ fn parse_content_type(text: &str) -> Option<&str> {
         .filter(|value| !value.is_empty())
 }
 
-/// The desktop ids in `gio mime` output: the default application, then the
-/// registered and the recommended ones, each once. The default follows `": "`
-/// on its header line; the others are indented one per line.
-fn parse_mime_apps(text: &str) -> Vec<String> {
-    let mut ids: Vec<String> = Vec::new();
+/// A missing default desktop file leaves every remaining candidate unmarked.
+fn mime_candidates(data_dirs: &[PathBuf], path: &Path, text: &str) -> Vec<AppCandidate> {
+    let (default, ids) = parse_mime_apps(text);
+    ids.into_iter()
+        .filter_map(|id| {
+            let mut candidate = to_candidate(data_dirs, path, id)?;
+            candidate.is_default = Some(id) == default;
+            Some(candidate)
+        })
+        .collect()
+}
+
+/// The optional default and all desktop ids in GLib order, each listed once.
+fn parse_mime_apps(text: &str) -> (Option<&str>, Vec<&str>) {
+    let mut default = None;
+    let mut ids = Vec::new();
     for line in text.lines() {
-        let id = match line.strip_prefix('\t') {
-            Some(indented) => indented.trim(),
-            None => line.rsplit_once(": ").map_or("", |(_, id)| id.trim()),
+        let (id, is_default) = if let Some(indented) = line.strip_prefix('\t') {
+            (indented.trim(), false)
+        } else if let Some(header) = line.strip_prefix("Default application for ")
+            && let Some((_, id)) = header.split_once(": ")
+        {
+            (id.trim(), true)
+        } else {
+            continue;
         };
-        if id.ends_with(".desktop") && !ids.iter().any(|seen| seen == id) {
-            ids.push(id.to_string());
+        if id.ends_with(".desktop") && !ids.contains(&id) {
+            if is_default {
+                default = Some(id);
+            }
+            ids.push(id);
         }
     }
-    ids
+    (default, ids)
 }
 
 /// `None` when the desktop file cannot be found, since `gio launch` needs its
@@ -240,8 +251,8 @@ mod tests {
     use test_case::test_case;
 
     use super::{
-        data_dirs_of, desktop_name, find_desktop_file, parse_content_type, parse_mime_apps,
-        to_candidate,
+        data_dirs_of, desktop_name, find_desktop_file, mime_candidates, parse_content_type,
+        parse_mime_apps, to_candidate,
     };
     use crate::test_support::TempDir;
 
@@ -256,6 +267,8 @@ mod tests {
 
     #[test]
     fn parse_mime_apps_puts_the_default_first_and_lists_each_once() {
+        let (default, ids) = parse_mime_apps(GIO_MIME);
+        assert_eq!(Some("gedit.desktop"), default);
         assert_eq!(
             vec![
                 "gedit.desktop",
@@ -263,7 +276,7 @@ mod tests {
                 "kde4-kate.desktop",
                 "mousepad.desktop"
             ],
-            parse_mime_apps(GIO_MIME)
+            ids
         );
     }
 
@@ -271,13 +284,44 @@ mod tests {
     fn parse_mime_apps_without_a_default_keeps_the_registered_order() {
         let text = "No default applications for \"text/x-foo\"\n\
             Registered applications:\n\tb.desktop\n\ta.desktop\n";
-        assert_eq!(vec!["b.desktop", "a.desktop"], parse_mime_apps(text));
+        assert_eq!(
+            (None, vec!["b.desktop", "a.desktop"]),
+            parse_mime_apps(text)
+        );
     }
 
     #[test_case("No default applications for \"application/x-foo\"\n" ; "no applications")]
     #[test_case("" ; "no output")]
     fn parse_mime_apps_finds_nothing(text: &str) {
-        assert_eq!(Vec::<String>::new(), parse_mime_apps(text));
+        assert_eq!((None, vec![]), parse_mime_apps(text));
+    }
+
+    #[test]
+    fn only_the_glib_default_is_marked() {
+        let dir = TempDir::new("gio_default");
+        write(dir.path(), "applications/vim.desktop", "");
+        let data_dirs = [dir.path().to_path_buf()];
+        let candidates = |text| mime_candidates(&data_dirs, Path::new("/f"), text);
+        let no_default = "No default applications for \"text/plain\"\n\
+            Registered applications:\n\tvim.desktop\n";
+        for text in [no_default, GIO_MIME] {
+            let apps = candidates(text);
+            let [vim] = apps.as_slice() else {
+                panic!("expected only Vim, got {apps:?}");
+            };
+            assert_eq!("vim.desktop", vim.detail);
+            assert!(!vim.is_default, "{text}");
+        }
+
+        write(dir.path(), "applications/gedit.desktop", "");
+        let apps = candidates(GIO_MIME);
+        let [gedit, vim] = apps.as_slice() else {
+            panic!("expected gedit and Vim, got {apps:?}");
+        };
+        assert_eq!("gedit.desktop", gedit.detail);
+        assert!(gedit.is_default);
+        assert_eq!("vim.desktop", vim.detail);
+        assert!(!vim.is_default);
     }
 
     #[test]

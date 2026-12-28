@@ -1,5 +1,5 @@
 use ratatui::{
-    style::{Modifier, Style},
+    style::Modifier,
     text::{Line, Span},
     widgets::Paragraph,
 };
@@ -38,18 +38,14 @@ fn item_count(total: usize, shown: Option<usize>) -> String {
 fn add_directory(spans: &mut Vec<Span>, theme: &Theme, mode: String, count: &str) {
     spans.push(Span::styled(" Directory ", theme.status.label()));
     let fields = vec![(" Mode:", mode), (" # Items:", format!("{count} "))];
-    let default_style = theme.status.detail();
-    let label_style = default_style.add_modifier(Modifier::BOLD);
-    spans.extend(to_entries(fields, default_style, label_style));
+    spans.extend(to_entries(theme, fields));
 }
 
 fn add_selected(spans: &mut Vec<Span>, theme: &Theme, selected: &PathInfo) {
     let now = now_local();
     spans.push(Span::styled(" Selected ", theme.status.label()));
     let fields = selected_fields(selected, now);
-    let default_style = theme.status.detail();
-    let label_style = default_style.add_modifier(Modifier::BOLD);
-    spans.extend(to_entries(fields, default_style, label_style));
+    spans.extend(to_entries(theme, fields));
 }
 
 /// Type and symlink target come first, so an 80-column terminal still shows them.
@@ -133,11 +129,9 @@ fn kind_field(selected: &PathInfo) -> String {
     kind.join(",") // No space after comma, intentional to save status bar width
 }
 
-fn to_entries(
-    entries: Vec<(&str, String)>,
-    default_style: Style,
-    label_style: Style,
-) -> Vec<Span<'_>> {
+fn to_entries<'a>(theme: &Theme, entries: Vec<(&'a str, String)>) -> Vec<Span<'a>> {
+    let default_style = theme.status.detail();
+    let label_style = default_style.add_modifier(Modifier::BOLD);
     entries
         .into_iter()
         .flat_map(|(label, value)| {

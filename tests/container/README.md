@@ -3,8 +3,5 @@
 `make check` uses stock Rust, Node and ShellCheck containers with read-only
 source and writable container scratch. Full checks export no artifacts.
 
-WORKAROUND: Scoped npm overrides keep Markdown lint dependencies patched for
-[re2js](https://github.com/advisories/GHSA-gg6h-894w-4m9c) and
-[KaTeX](https://github.com/advisories/GHSA-238p-pmpm-9mq7).
-Remove the overrides when the upstream CLI dependency graph resolves patched
-versions without them.
+WORKAROUND: The npm override keeps [KaTeX](https://github.com/advisories/GHSA-238p-pmpm-9mq7)
+at 0.19.1. Remove it when the Markdown CLI resolves a patched version on its own.

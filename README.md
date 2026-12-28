@@ -4,7 +4,7 @@
 [![Release](https://github.com/andornaut/filectrl/actions/workflows/release.yml/badge.svg)](https://github.com/andornaut/filectrl/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/license/MIT)
 
-FileCTRL is a light, opinionated, responsive, theme-able, and simple Text User Interface (TUI) file manager for Linux and macOS
+FileCTRL is a terminal file manager for Linux and macOS.
 
 [![42KM theme](./screenshots/42KM.png)](./screenshots/42KM.png)
 
@@ -81,15 +81,15 @@ Info and warning alerts clear on the next key that does something; errors stay u
 
 ### Default keybindings
 
-All keybindings can be [customized](#customizing-keybindings).
+You can [customize most keybindings](#customizing-keybindings).
 
 _**Normal mode**_
 
 | Actions                                                                                                                   | Keys                                                                                                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Select next, previous row                                                                                                 | <kbd>↓</kbd>/<kbd>j</kbd>, <kbd>↑</kbd>/<kbd>k</kbd>                                                                                                 |
-| Select first, middle, last row                                                                                            | <kbd>Home</kbd>/<kbd>g</kbd>/<kbd>^</kbd>, <kbd>z</kbd>, <kbd>End</kbd>/<kbd>G</kbd> (Uppercase)/<kbd>$</kbd>                                        |
-| Select top, middle, bottom row                                                                                            | <kbd>H</kbd> (Uppercase), <kbd>M</kbd> (Uppercase), <kbd>L</kbd> (Uppercase)                                                                         |
+| First, middle, last listing row                                                                                           | <kbd>Home</kbd>/<kbd>g</kbd>/<kbd>^</kbd>, <kbd>z</kbd>, <kbd>End</kbd>/<kbd>G</kbd> (Uppercase)/<kbd>$</kbd>                                        |
+| Top, middle, bottom visible row                                                                                           | <kbd>H</kbd> (Uppercase), <kbd>M</kbd> (Uppercase), <kbd>L</kbd> (Uppercase)                                                                         |
 | Page down, up                                                                                                             | <kbd>PgDn</kbd>/<kbd>Ctrl</kbd>+<kbd>d</kbd>/<kbd>Ctrl</kbd>+<kbd>f</kbd>, <kbd>PgUp</kbd>/<kbd>Ctrl</kbd>+<kbd>u</kbd>/<kbd>Ctrl</kbd>+<kbd>b</kbd> |
 | Go to parent dir                                                                                                          | <kbd>←</kbd>/<kbd>h</kbd>/<kbd>b</kbd>/<kbd>Backspace</kbd>                                                                                          |
 | Go to previous dir                                                                                                        | <kbd>-</kbd>                                                                                                                                         |
@@ -177,9 +177,11 @@ Names must be unique, cannot be empty, and cannot contain a path separator. A na
 
 ### Copy / paste
 
-Copying or cutting puts `cp <path>` or `mv <path>` on the system clipboard. Pasting in any FileCTRL window then runs the equivalent of `cp <path> <current directory>` (or `mv`), e.g. `cp filectrl.desktop ~/.local/share/applications/`. Clipboard text is pasted only when every path in it is absolute. An entry the pasting window did not write, including one from another FileCTRL window, asks for confirmation first (<kbd>y</kbd> pastes, any other key cancels); one with a `.` or `..` component is refused.
+Copying or cutting puts `cp <path>` or `mv <path>` on the system clipboard. Paste in any FileCTRL window to copy or move the entries into its current directory.
 
-Without a system clipboard (e.g. over SSH or on a bare console), copy and paste still work within a single window. Pasting with nothing to paste shows a warning. A confirmed delete clears the clipboard; declining it leaves the clipboard as it was.
+For clipboard text from another window or application, every path must be absolute. FileCTRL refuses paths containing a `.` or `..` component and paths ending in `/` when the final entry is a symlink. Press <kbd>y</kbd> or <kbd>Y</kbd> to confirm the paste. Any other key cancels it.
+
+Without a system clipboard (e.g. over SSH or on a bare console), copy and paste still work within a single window. Pasting with nothing to paste shows a warning. Confirming a delete clears this window's copied or cut entry if it is still on the clipboard. Declining leaves the clipboard unchanged.
 
 When the destination already contains an entry with the same name, the paste stops and asks:
 
@@ -191,9 +193,9 @@ When the destination already contains an entry with the same name, the paste sto
 | <kbd>O</kbd>   | Replace every collision the paste meets |
 | <kbd>Esc</kbd> | Abandon the rest of the paste           |
 
-- A directory is never replaced and never replaces anything, like `cp -R` and `mv`: pasting onto one, or pasting a directory onto any entry, asks with only the skip choices.
+- If either entry is a directory, the prompt offers only the skip choices. Directories are never merged or replaced.
 - <kbd>o</kbd> and <kbd>O</kbd> answer for the name, like `cp -f` and `mv -f`: whatever holds it when that entry is pasted is replaced. A replacement that fails or is cancelled leaves the old entry.
-- A name that was free when the paste reached it and is taken by the time it is written is not replaced: that entry fails and is reported.
+- If another program takes a free name before FileCTRL writes the entry, the entry fails. On filesystems without atomic no-replace rename, a move can replace the intervening entry.
 - Two pasted entries of the same name never collide: like `mv a/x b/x dest/`, the first takes the name and the second is refused and stays on the clipboard.
 - <kbd>K</kbd> cancels a whole paste or delete at once. Pressed again, it reaches the paste or delete before it.
 - A paste consumes the clipboard as its entries start. What never started (collisions you abandon, entries refused before starting) stays on it, so pasting again retries exactly those.
@@ -223,7 +225,7 @@ Mark entries to apply chmod, copy, cut, or delete to several at once.
 | <kbd>V</kbd>                  | Enter range mode: the current row becomes the anchor. Press again to exit, keeping the marks                                   |
 | <kbd>Esc</kbd>                | Clear all marks and exit range mode, before anything else <kbd>Esc</kbd> clears                                                |
 
-In range mode, moving the cursor or clicking extends the marked range from the anchor to the cursor. Marks made before entering range mode are kept, so ranges and single marks combine. Outside range mode, clicking only moves the cursor. The mouse wheel scrolls the list three rows at a time without moving the cursor, so it never extends a range; the next key acts on the cursor and brings it back into view. Marking clears the clipboard. The notices bar shows the mark count as `[Selected] N items`, or `[Range] N items` while range mode is on. Clicking a notice clears what it names. Clearing a filter also drops the marks, and closing a search drops both; only the clipboard notice clears the clipboard.
+In range mode, moving the cursor or clicking extends the marked range from the anchor to the cursor. Marks made before entering range mode are kept, so ranges and single marks combine. Outside range mode, clicking only moves the cursor. The mouse wheel scrolls the list three rows at a time without moving the cursor, so it never extends a range; the next key acts on the cursor and brings it back into view. Marking clears the clipboard. The notices bar shows the mark count as `[Marked] N items`, or `[Range] N items` while range mode is on. Clicking a notice clears what it names. Clearing a filter also drops the marks, and closing a search drops both; only the clipboard notice clears the clipboard.
 
 Marks name entries but are stored as row positions, so what becomes of them depends on why the listing changed:
 
@@ -239,7 +241,7 @@ Marks name entries but are stored as row positions, so what becomes of them depe
 | Copying or cutting                                                                  | Kept, so what is on the clipboard stays marked               |
 | chmod, delete, or pasting                                                           | Consumed by the operation                                    |
 
-Range mode survives a directory reload in the same way: its anchor and the marks made before it are re-found by path, and the range extends from the anchor again once the cursor moves. It ends if the anchor entry is gone, and with every other change above.
+Range mode survives a directory reload in the same way: its anchor and the marks made before it are re-found by path, and the range extends from the anchor again once the cursor moves. Range mode ends if the anchor disappears, the search finishes or is cancelled, or the marks are cleared. Copying and cutting preserve it.
 
 ### Filtering
 
@@ -251,9 +253,18 @@ While a filter or hidden files leave entries out of a directory listing, the sta
 
 ### Searching
 
-Search (<kbd>/</kbd>) walks the current directory recursively, matching a case-insensitive substring against each entry's name. Symlinked directories are not descended into. `search_max_depth` and `search_max_results` in `[file_system]` bound the walk; on reaching either, FileCTRL keeps the results it has and says so. Directories below the one searched that the walk cannot read are skipped and counted in one warning when it ends; a directory that cannot be searched at all is reported as an error.
+Search (<kbd>/</kbd>) walks the current directory recursively, matching a case-insensitive substring against each entry's name. The search does not descend into symlinked directories. If the search root is unreadable, FileCTRL reports an error. It skips unreadable subdirectories and reports their count in one warning when the search ends.
 
-Results appear as the walk finds them and settle into the sort order once it ends, whether it finished or was cancelled. The cursor then goes to the top row, unless you moved it or marked a row while the results streamed in, in which case it stays on that entry. Navigating to another directory stops the walk; a reload does not. Once the walk has ended, a reload (<kbd>Ctrl</kbd>+<kbd>r</kbd>, an operation finishing, or a watcher refresh) reads the results again by path: one deleted or renamed since drops out, and the rest show what they hold now. A finished search keeps its notice, with the query and how many results it found (`[Search: 42 results] query`), and the status bar's `# Items` counts the results while they are listed.
+Two settings in `[file_system]` limit the search.
+
+- `search_max_depth` limits how far the search descends. FileCTRL warns once if it skips deeper directories and continues elsewhere.
+- If another match would exceed `search_max_results`, the search stops with a warning and keeps the results already found.
+
+Results appear as the walk finds them and settle into the sort order once it ends, whether it finished or was cancelled. The cursor then goes to the top row, unless you moved it or marked a row while the results streamed in, in which case it stays on that entry. Navigating to another directory stops the walk; a reload does not.
+
+After the search ends, a refresh (<kbd>Ctrl</kbd>+<kbd>r</kbd>, a completed operation, or a watcher update) looks up each result by path. Missing paths and paths whose parent components are no longer directories drop out. If any lookup fails for another reason, FileCTRL keeps the entire previous result list and shows a warning.
+
+A finished search keeps its notice, with the query and how many results it found (`[Search: 42 results] query`), and the status bar's `# Items` counts the results while they are listed.
 
 ### Sorting
 
@@ -335,7 +346,7 @@ open_filectrl_window = "open -a Terminal %s"
 
 #### The "Open with" picker
 
-<kbd>o</kbd> replaces the file table with the applications that can open the selection, leaving the breadcrumbs and status bar visible. The default application is listed first and marked `(default)`.
+<kbd>o</kbd> replaces the file table with the applications that can open the selection, leaving the breadcrumbs and status bar visible. When the default application is available, it appears first with the label `(default)`. Otherwise, no application has that label.
 
 | Key                                                                                                                  | Action                                |
 | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
@@ -351,7 +362,7 @@ Only the first nine rows have a number; scroll to reach the rest. Applications t
 
 The list is built per platform:
 
-- **Linux:** requires the `gio` command from GLib (package `libglib2.0-bin` on Debian and Ubuntu, `glib2` on Arch and Fedora). `gio info` gives the content type, and `gio mime` lists the default application, then the other registered and recommended ones, in GLib's order. Each is named by the `Name=` of its desktop file, found under `$XDG_DATA_HOME/applications` and `$XDG_DATA_DIRS/*/applications`, and launched with `gio launch`, which handles its `Exec`, `Terminal=` and `Path=` keys. Names are not localized. An application whose desktop file cannot be found is not offered. Without `gio`, the picker offers only the configured opener and an alert says `gio` is required.
+- **Linux:** requires the `gio` command from GLib (package `libglib2.0-bin` on Debian and Ubuntu, `glib2` on Arch and Fedora). `gio info` gives the content type, and `gio mime` lists the default application if available, then the other registered and recommended ones, in GLib's order. Each is named by the `Name=` of its desktop file, found under `$XDG_DATA_HOME/applications` and `$XDG_DATA_DIRS/*/applications`, and launched with `gio launch`, which handles its `Exec`, `Terminal=` and `Path=` keys. Names are not localized. An application whose desktop file cannot be found is not offered. Without `gio`, the picker offers only the configured opener and an alert says `gio` is required.
 - **macOS:** Launch Services, which requires macOS 12 or newer. The chosen application is launched with `open -a`.
 
 `openers.open_file` (or `openers.open_directory` for a directory) is offered last, showing its command template beside the setting name, so the picker still works with no application database. Set it to `""` to leave it out. Without it, a path that matches nothing shows "No applications found".
@@ -466,11 +477,9 @@ Keybindings live in the `[keybindings]` section of `config.toml`. A value is a s
 # Normal mode
 quit = "q"
 toggle_help = "?"
-...
 # Prompt mode
 prompt_submit = "Enter"
 prompt_reset = ["Ctrl+u", "Ctrl+z"]
-...
 ```
 
 Key strings support:
@@ -629,7 +638,7 @@ Positive and negative write probes verify enforcement before the suite starts.
 
 ### Releasing
 
-Set `version` in [Cargo.toml](./Cargo.toml), then push a matching `v`-prefixed semantic version tag from an up-to-date `main`; the release fails if the tag does not match. The [release workflow](.github/workflows/release.yml) builds the binaries and creates the GitHub Release.
+Update the package version in [Cargo.toml](./Cargo.toml) and `Cargo.lock`. Once the checks pass on `main`, push a matching `vMAJOR.MINOR.PATCH` tag. The [release workflow](.github/workflows/release.yml) checks the tag against the package version, builds the binaries and creates the GitHub Release.
 
 ```bash
 git tag -a v1.0.0 -m "Release v1.0.0"

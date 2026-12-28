@@ -257,6 +257,52 @@ fn a_cancelled_directory_copy_is_left_with_the_source_mode() {
     assert_eq!(0o750 & umask_leaves(fx.path()), mode_of(&dst) & 0o7777);
 }
 
+#[test_case(false ; "regular file")]
+#[test_case(true ; "dangling symlink")]
+fn a_replacement_leaves_an_occupied_temporary_name_alone(link: bool) {
+    let fx = TempDir::new("tasks_replace_collision");
+    let src = fx.join("src");
+    let dst = fx.join("dst");
+    let temporary = fx.join(".filectrl-123-0");
+    fs::write(&src, b"new").unwrap();
+    fs::write(&dst, b"old").unwrap();
+    if link {
+        std::os::unix::fs::symlink("missing", &temporary).unwrap();
+    } else {
+        fs::write(&temporary, b"previous").unwrap();
+    }
+    let (tx, _rx) = mpsc::channel();
+    let mut active = copy_task(tx);
+    let mut buffer = [0; 64];
+    let mut context = CopyContext::new(false, &mut active, &mut buffer, 0);
+    let metadata = src.symlink_metadata().unwrap();
+
+    assert!(copy_replacement(
+        &mut context,
+        &metadata,
+        &src,
+        &dst,
+        &temporary
+    ));
+    let errors = context.into_outcome().errors;
+    active.done();
+
+    assert_eq!(b"old".to_vec(), fs::read(&dst).unwrap());
+    if link {
+        assert_eq!(Path::new("missing"), fs::read_link(&temporary).unwrap());
+    } else {
+        assert_eq!(b"previous".to_vec(), fs::read(&temporary).unwrap());
+    }
+    assert_eq!(
+        vec![format!(
+            "Cannot replace {}: temporary path {} already exists",
+            compact(&dst),
+            compact(&temporary)
+        )],
+        errors
+    );
+}
+
 #[test]
 fn a_cancelled_replacement_leaves_the_entry_it_would_have_replaced() {
     let fx = TempDir::new("tasks_replace_cancelled");

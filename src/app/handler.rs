@@ -84,7 +84,7 @@ impl CommandHandler for Handlers {
                 0 => Command::Quit.into(),
                 tasks => Command::OpenPrompt(PromptAction::ConfirmQuit(tasks)).into(),
             },
-            // Only Esc clears errors; a notice click does not.
+            // Esc clears errors even when it also dismisses a notice.
             Some(Action::Dismiss) => {
                 self.root.clear_alerts();
                 self.root.next_to_dismiss().into()

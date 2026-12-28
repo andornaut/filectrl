@@ -276,7 +276,20 @@ fn parse_clipboard_parts(parts: &[String]) -> Result<ClipboardEntry> {
     let command_str = &parts[0];
     let paths: Vec<_> = parts[1..]
         .iter()
-        .map(|p| path_info(Path::new(p)))
+        .map(|p| {
+            // A trailing slash makes even symlink_metadata follow a directory link.
+            let trimmed = p.trim_end_matches('/');
+            if trimmed.len() != p.len()
+                && !trimmed.is_empty()
+                && path_info(Path::new(trimmed))?.is_symlink()
+            {
+                return Err(anyhow!(
+                    "Cannot paste {}: a symlink path must not end with a slash",
+                    quoted(Path::new(p))
+                ));
+            }
+            path_info(Path::new(p))
+        })
         .collect::<Result<Vec<_>, _>>()?;
     // `is_entry_shaped` admitted only "cp" and "mv".
     if command_str == "cp" {
@@ -401,6 +414,31 @@ mod tests {
         let text = format!("cp {}", shell_words::quote(&path.to_string_lossy()));
         let entry = parse_clipboard_text(&text).unwrap().unwrap();
         assert!(matches!(entry, ClipboardEntry::Copy(_)));
+    }
+
+    #[test_case("cp", "/")]
+    #[test_case("mv", "///")]
+    fn a_trailing_slash_is_refused_only_on_a_symlink(operation: &str, suffix: &str) {
+        let dir = crate::test_support::TempDir::new("clipboard_slash");
+        let target = dir.join("target");
+        let link = dir.join("link");
+        std::fs::create_dir(&target).unwrap();
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        let parse = |path: &Path, suffix: &str| {
+            let name = format!("{}{suffix}", path.to_str().unwrap());
+            parse_clipboard_text(&format!("{operation} {}", shell_words::quote(&name)))
+        };
+
+        let error = parse(&link, suffix).unwrap_err();
+        assert_eq!(
+            format!(
+                "Cannot paste {}: a symlink path must not end with a slash",
+                quoted(Path::new(&format!("{}{suffix}", link.to_str().unwrap())))
+            ),
+            error.to_string()
+        );
+        assert!(parse(&link, "").unwrap().unwrap().paths()[0].is_symlink());
+        assert!(parse(&target, suffix).unwrap().unwrap().paths()[0].is_directory());
     }
 
     /// An entry must parse back to the same paths in another window.

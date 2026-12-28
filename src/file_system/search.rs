@@ -87,22 +87,8 @@ fn search(
             return;
         }
 
-        let entries = match fs::read_dir(&dir) {
-            Ok(entries) => entries,
-            // An unreadable root is reported by itself, not counted with subdirectories.
-            Err(e) if depth == 0 => {
-                let message = format!("Failed to search {}: {e}", compact(&dir));
-                warn!("{message}");
-                alert_unless_superseded(tx, cancel, Command::AlertError(message));
-                continue;
-            }
-            Err(e) => {
-                warn!("Failed to search {}: {e}", compact(&dir));
-                if counts_as_unreadable(&e) {
-                    unreadable += 1;
-                }
-                continue;
-            }
+        let Some(entries) = read_entries(tx, cancel, &dir, depth, &mut unreadable) else {
+            continue;
         };
 
         for entry in entries {
@@ -124,7 +110,7 @@ fn search(
             };
 
             let entry_path = entry.path();
-            // The name as its row shows it, which is also what the filter reads.
+            // Search matches the escaped basename. The filter matches the displayed path.
             let file_name = entry.file_name();
             let name = crate::visible_os(&file_name);
 
@@ -132,14 +118,9 @@ fn search(
                 && let Ok(path_info) = PathInfo::try_from(entry_path.as_path())
             {
                 if result_count >= limits.max_results {
-                    alert_unless_superseded(
-                        tx,
-                        cancel,
-                        Command::AlertWarn(format!(
-                            "Search stopped at {}",
-                            plural(limits.max_results, "result")
-                        )),
-                    );
+                    let limit = plural(limits.max_results, "result");
+                    let message = format!("Search stopped at {limit}");
+                    alert_unless_superseded(tx, cancel, Command::AlertWarn(message));
                     warn_unreadable(tx, cancel, unreadable);
                     exit(&mut batcher);
                     return;
@@ -160,14 +141,11 @@ fn search(
                 } else if !depth_limit_hit {
                     // Warn once, however many directories are turned away.
                     depth_limit_hit = true;
-                    alert_unless_superseded(
-                        tx,
-                        cancel,
-                        Command::AlertWarn(format!(
-                            "Search reached maximum depth of {}; some results may be missing",
-                            plural(limits.max_depth, "level")
-                        )),
+                    let limit = plural(limits.max_depth, "level");
+                    let message = format!(
+                        "Search reached maximum depth of {limit}; some results may be missing"
                     );
+                    alert_unless_superseded(tx, cancel, Command::AlertWarn(message));
                 }
             }
         }
@@ -175,6 +153,32 @@ fn search(
 
     warn_unreadable(tx, cancel, unreadable);
     exit(&mut batcher);
+}
+
+fn read_entries(
+    tx: &Sender<Command>,
+    cancel: &CancellationToken,
+    dir: &Path,
+    depth: u32,
+    unreadable: &mut u32,
+) -> Option<fs::ReadDir> {
+    match fs::read_dir(dir) {
+        Ok(entries) => Some(entries),
+        // An unreadable root is reported by itself, not counted with subdirectories.
+        Err(e) if depth == 0 => {
+            let message = format!("Failed to search {}: {e}", compact(dir));
+            warn!("{message}");
+            alert_unless_superseded(tx, cancel, Command::AlertError(message));
+            None
+        }
+        Err(e) => {
+            warn!("Failed to search {}: {e}", compact(dir));
+            if counts_as_unreadable(&e) {
+                *unreadable += 1;
+            }
+            None
+        }
+    }
 }
 
 /// Whether a subdirectory the walk failed to read counts as unreadable. One

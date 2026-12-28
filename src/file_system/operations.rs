@@ -133,21 +133,17 @@ pub(super) fn open_in(
     }
     let argv = shell::command(template, [path.path.as_os_str().to_os_string()]);
     let failure = run_failure(&setting, &path.path);
-    let child = detached_command(&argv[0], &argv[1..])
-        .spawn()
-        .map_err(|error| anyhow!("{failure}: {error}"))?;
-    watch_for_immediate_failure(child, failure, command_tx);
-    Ok(())
+    spawn_detached(command_tx, &argv, failure)
 }
 
 /// The config setting of the opener `key`.
-pub(crate) fn opener_setting(key: &str) -> String {
+pub(super) fn opener_setting(key: &str) -> String {
     format!("openers.{key}")
 }
 
 /// A program's name as a failure names it, quoted. Not `{:?}`: the name is
 /// already shown text, and `visible` would not escape it a second time.
-pub(crate) fn quoted_program(name: &str) -> String {
+pub(super) fn quoted_program(name: &str) -> String {
     format!("\"{}\"", visible(name))
 }
 
@@ -182,6 +178,10 @@ pub(super) fn spawn_argv(
 ) -> Result<()> {
     info!("Opening {label} using: {argv:?}");
     let failure = run_failure(label, path);
+    spawn_detached(command_tx, argv, failure)
+}
+
+fn spawn_detached(command_tx: Sender<Command>, argv: &[OsString], failure: String) -> Result<()> {
     let child = detached_command(&argv[0], &argv[1..])
         .spawn()
         .map_err(|error| anyhow!("{failure}: {error}"))?;
@@ -279,8 +279,7 @@ fn validate_basename(name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Renames `path` to `new_basename` in the same directory, never replacing an
-/// existing entry.
+/// Renames an entry in its directory using `rename_no_replace`.
 pub(super) fn rename(path: &PathInfo, new_basename: &str) -> Result<()> {
     let old_path = path.as_path();
     let refuse = |reason: &dyn std::fmt::Display| {

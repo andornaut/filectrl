@@ -4,7 +4,7 @@ mod view;
 use ratatui::{layout::Rect, widgets::ScrollbarState};
 
 #[derive(Default)]
-pub struct ScrollbarView {
+pub(super) struct ScrollbarView {
     area: Rect,
     /// The rows between the end arrows, or the whole `area` when none are drawn.
     track: Rect,

@@ -22,7 +22,7 @@ use crate::{
 };
 
 const COPY_PREFIX: &str = "[Copy] ";
-const MARKED_PREFIX: &str = "[Selected] ";
+const MARKED_PREFIX: &str = "[Marked] ";
 const RANGE_PREFIX: &str = "[Range] ";
 const MOVE_PREFIX: &str = "[Cut] ";
 const FILTER_PREFIX: &str = "[Filtered] ";
@@ -46,7 +46,6 @@ fn search_loading_position(width: u16, elapsed: Duration) -> Option<u16> {
     let travel = u64::from(width - SEARCH_LOADING_BLOCK_WIDTH);
     let speed = u64::from((width / SEARCH_LOADING_SPEED_DIVISOR).max(1));
     let cycle = travel * 2;
-    // Saturating keeps an absurd elapsed time at the end of the cycle rather than wrapping.
     let step_millis = SEARCH_LOADING_STEP.as_millis().max(1);
     let steps = u64::try_from(elapsed.as_millis() / step_millis).unwrap_or(u64::MAX);
     let position = steps.saturating_mul(speed) % cycle;
@@ -354,7 +353,7 @@ mod tests {
             .to_string()
     }
 
-    #[test_case(false => "[Selected] 3 items" ; "marks")]
+    #[test_case(false => "[Marked] 3 items" ; "marks")]
     #[test_case(true => "[Range] 3 items" ; "a range")]
     fn the_marked_notice_names_range_mode(range: bool) -> String {
         Config::init_test();

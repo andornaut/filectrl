@@ -44,9 +44,8 @@ const PROGRESS_MIN_INTERVAL: Duration = crate::UI_TIMER_FLOOR;
 
 type Job = Box<dyn FnOnce() + Send>;
 
-/// Runs file-operation jobs one at a time, in queue order, on a single background thread started on
-/// first use. Each task validates and registers itself on the calling thread, so a batch reports
-/// failed sources before any starts.
+/// Runs jobs in queue order on one shared worker. The caller validates each source
+/// before queuing it.
 fn queue_operation(job: impl FnOnce() + Send + 'static) {
     static QUEUE: OnceLock<Sender<Job>> = OnceLock::new();
 
@@ -94,7 +93,8 @@ pub struct CancelInfo {
     pub id: usize,
     pub token: CancellationToken,
     pub kind: TaskKind,
-    /// Set when the task can no longer be cancelled; the cancel stack drops such entries.
+    /// Set when cancellation is no longer possible. Terminal progress removes the task
+    /// from the cancel stack.
     pub uncancellable: Arc<AtomicBool>,
 }
 
@@ -111,8 +111,7 @@ impl TaskRunResult {
         }
     }
 
-    /// The initial progress snapshot was already sent before the worker was spawned, so no command
-    /// is returned.
+    /// The initial progress snapshot was sent before the job was queued.
     fn started(initial: &Task, token: CancellationToken, uncancellable: Arc<AtomicBool>) -> Self {
         Self {
             cancel_info: Some(CancelInfo {
@@ -154,7 +153,7 @@ impl TaskCommand {
     }
 }
 
-/// Starts one source of a paste: validated and registered here, then run on the worker.
+/// Validates one paste source and queues its copy or move.
 fn run_paste_task(tx: Sender<Command>, job: PasteJob) -> TaskRunResult {
     let PasteJob {
         is_move,

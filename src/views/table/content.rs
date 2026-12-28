@@ -160,7 +160,7 @@ impl DirectoryContent {
     fn visibility(&self) -> Visibility {
         Visibility {
             // Search results bypass the show-hidden setting.
-            show_hidden: self.show_hidden() || self.is_searching(),
+            show_hidden: self.show_hidden || self.is_searching(),
             filter_lowercase: self.filter.to_lowercase(),
             is_bookmarks: self.is_showing_bookmarks(),
             search_root: self.search_root.clone(),
@@ -181,8 +181,6 @@ impl DirectoryContent {
             return;
         }
         self.sort_in_place(sort_column, sort_direction);
-        self.sorted_by = Some((sort_column, sort_direction));
-        self.revision += 1;
     }
 
     pub(super) fn is_loading(&self) -> bool {
@@ -227,10 +225,6 @@ impl DirectoryContent {
         self.sorted_by = None;
     }
 
-    fn show_hidden(&self) -> bool {
-        self.show_hidden
-    }
-
     pub(super) fn toggle_show_hidden(&mut self) {
         self.show_hidden = !self.show_hidden;
         self.sorted_by = None;
@@ -246,8 +240,6 @@ impl DirectoryContent {
             .cloned()
             .collect();
         self.sort_in_place(sort_column, sort_direction);
-        self.sorted_by = Some((sort_column, sort_direction));
-        self.revision += 1;
     }
 
     /// Sort `items_sorted` without re-deriving visibility.
@@ -283,6 +275,8 @@ impl DirectoryContent {
         if sort_column == SortColumn::Name && self.name_order.directories_first {
             self.items_sorted.sort_by_key(|path| !path.is_directory());
         }
+        self.sorted_by = Some((sort_column, sort_direction));
+        self.revision += 1;
     }
 
     pub(super) fn start_search(&mut self) {

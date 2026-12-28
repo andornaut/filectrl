@@ -136,7 +136,7 @@ fn build_conflict_keybindings() -> Vec<Row> {
     vec![
         ("Skip this entry", "s".into()),
         (
-            "Skip every collision, also in sources already running",
+            "Skip every collision the paste meets",
             "S (Uppercase)".into(),
         ),
         ("Replace the existing entry", "o".into()),
@@ -177,7 +177,7 @@ fn build_normal_keybindings(kb: &KeyBindings) -> Vec<Row> {
             k(&[Action::SelectNext, Action::SelectPrevious]),
         ),
         (
-            "Select first, middle, last row",
+            "First, middle, last listing row",
             k(&[
                 Action::SelectFirst,
                 Action::SelectMiddle,
@@ -185,7 +185,7 @@ fn build_normal_keybindings(kb: &KeyBindings) -> Vec<Row> {
             ]),
         ),
         (
-            "Select top, middle, bottom row",
+            "Top, middle, bottom visible row",
             k(&[
                 Action::SelectFirstVisible,
                 Action::SelectMiddleVisible,
@@ -202,10 +202,8 @@ fn build_normal_keybindings(kb: &KeyBindings) -> Vec<Row> {
         ("Open current directory", k(&[Action::OpenCurrentDirectory])),
         ("Open new window", k(&[Action::OpenNewWindow])),
         ("Open with...", k(&[Action::OpenWith])),
-        (
-            "Edit ($EDITOR), page ($PAGER)",
-            k(&[Action::OpenInEditor, Action::OpenInPager]),
-        ),
+        ("Edit in $VISUAL or $EDITOR", k(&[Action::OpenInEditor])),
+        ("Page in $PAGER", k(&[Action::OpenInPager])),
         // Marking
         ("Mark/unmark item, end range", k(&[Action::ToggleMark])),
         ("Range mark", k(&[Action::RangeMark])),
@@ -240,7 +238,7 @@ fn build_normal_keybindings(kb: &KeyBindings) -> Vec<Row> {
             "Clear alerts, progress",
             k(&[Action::ClearAlerts, Action::ClearProgress]),
         ),
-        ("Clear marks, filter, search, copy", k(&[Action::Dismiss])),
+        ("Dismiss one, clipboard last", k(&[Action::Dismiss])),
         ("Toggle help", k(&[Action::ToggleHelp])),
         ("Quit", k(&[Action::Quit])),
     ]
@@ -353,7 +351,7 @@ mod tests {
 
     #[test_case("Bookmarks View", "Go to the linked folder", "\u{2192}/l/Enter" ; "following a bookmark")]
     #[test_case("Bookmarks View", "Rename, delete the bookmark", "r/F2, d/Delete" ; "renaming and deleting a bookmark")]
-    #[test_case("Paste Conflict", "Skip every collision, also in sources already running", "S (Uppercase)" ; "a conflict answer")]
+    #[test_case("Paste Conflict", "Skip every collision the paste meets", "S (Uppercase)" ; "a conflict answer")]
     #[test_case("Paste Conflict", "Replace every collision the paste meets", "O (Uppercase)" ; "overwrite all")]
     #[test_case("Paste Conflict", "Abandon the rest of the paste", "Esc" ; "abandoning a paste")]
     #[test_case("Open With", "Open with a numbered application", "1-9" ; "the row numbers")]

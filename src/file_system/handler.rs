@@ -57,6 +57,16 @@ impl CommandHandler for FileSystem {
                 }
                 CommandResult::NotHandled
             }
+            Command::SearchRefreshFailed {
+                message,
+                generation,
+            } => {
+                if self.shown == Shown::Search && *generation == self.current_search_generation {
+                    Command::AlertWarn(message.clone()).into()
+                } else {
+                    CommandResult::Handled
+                }
+            }
             _ => CommandResult::NotHandled,
         }
     }

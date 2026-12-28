@@ -32,7 +32,7 @@ pub(super) struct PromptView {
     /// Filter: the text last sent to the table, so an unchanged edit sends nothing.
     live_filter: String,
     render_area: Rect,
-    /// Horizontal scroll offset in display columns, mirroring tui-textarea's viewport.
+    /// Horizontal scroll offset in display columns, mirroring ratatui-textarea's viewport.
     scroll_col: u16,
     basedir: PathBuf,
     suggestions: Vec<(String, bool)>,
@@ -209,8 +209,8 @@ impl PromptView {
         self.scroll_col = 0;
     }
 
-    /// Mirrors tui-textarea's `scroll_top_col` logic, since `viewport` is private. Call after each
-    /// `render_widget`.
+    /// Mirrors ratatui-textarea's horizontal scrolling for mouse input. Call after
+    /// each `render_widget`.
     fn update_scroll_col(&mut self, width: u16) {
         if width == 0 {
             return;

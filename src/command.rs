@@ -150,6 +150,10 @@ pub enum Command {
         items: Vec<PathInfo>,
         generation: u64,
     },
+    SearchRefreshFailed {
+        message: String,
+        generation: u64,
+    },
 
     // File operations
     Chmod {
@@ -225,8 +229,8 @@ pub enum Command {
     AlertWarn(String),
 
     // Tasks
-    CancelTask,     // Intent: cancel the running task
-    Progress(Task), // Result: progress update for the running task
+    CancelTask,     // Intent: cancel the latest cancellable search or file operation batch
+    Progress(Task), // Result: initial, intermediate or terminal task snapshot
 
     // Global
     Quit,

@@ -65,8 +65,8 @@ and looks identical to the event not arriving.
 Copies and deletes finish faster than you can capture on tmpfs or with a warm
 page cache.
 
-- A copy reads in fixed 128 KiB chunks, so ~1 GB on tmpfs completes in under
-  a second. Copy to a slower mount to watch the bar move.
+- Copies use a 128 KiB buffer. Use a large file on a slower mount to
+  observe progress.
 - To catch a queue, send `p` and `K` back to back with no `sleep` between them.
   Operations run on one shared worker, so a batch queues and only the first
   runs; the cancel alert names which one it stopped.

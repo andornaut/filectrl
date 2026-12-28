@@ -57,8 +57,8 @@ pub(in crate::file_system) fn restat(listed: &PathInfo, operation: &str) -> Resu
         .map_err(|error| anyhow!("Failed to {operation} {}: {error}", compact(&listed.path)))
 }
 
-/// Renames `old_path` to `new_path`, failing with `AlreadyExists` if `new_path` is taken
-/// (`fs::rename` replaces it).
+/// Requests an atomic rename without replacement. The fallback can replace a name taken
+/// between the check and the rename.
 ///
 /// Uses rustix's `renameat_with` (`renameat2(RENAME_NOREPLACE)` on Linux, `renameatx_np` on macOS):
 /// nix wraps glibc's `renameat2`, which glibc before 2.28 lacks. Where the flag is rejected it

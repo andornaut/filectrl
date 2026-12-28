@@ -801,7 +801,7 @@ mod tests {
         table.select(1);
         assert!(table.content.is_showing_bookmarks());
 
-        // The cancelled loader still sends its completion, current generation.
+        // A completion already in flight arrives with the current generation.
         let result = table.handle_command(&Command::DirectoryListingComplete { generation: 7 });
 
         assert_eq!(result, CommandResult::Handled);
@@ -1302,10 +1302,11 @@ mod tests {
         table.handle_command(&Command::ExitedSearch { generation: 1 });
         table.handle_key(KeyCode::Char('j'), KeyModifiers::NONE);
         table.toggle_mark();
-        assert_eq!(Some("bat"), selected_name(&table));
+        table.handle_key(KeyCode::Char('j'), KeyModifiers::NONE);
+        assert_eq!(Some("cab"), selected_name(&table));
 
         table.handle_command(&Command::SearchResultsRefreshed {
-            items: vec![fx.file("bat", 7), fx.file("art", 1)],
+            items: vec![fx.file("cab", 1), fx.file("bat", 7)],
             generation: 1,
         });
 
@@ -1315,9 +1316,12 @@ mod tests {
             .iter()
             .map(|item| (item.display_name.as_str(), item.size))
             .collect();
-        assert_eq!(vec![("art", 1), ("bat", 7)], listed);
-        assert_eq!(Some("bat"), selected_name(&table));
-        assert_eq!(1, table.marked_paths().len());
+        assert_eq!(vec![("bat", 7), ("cab", 1)], listed);
+        assert_eq!(Some("cab"), selected_name(&table));
+        assert_eq!(
+            vec!["bat"],
+            super::super::display_names(&table.marked_paths())
+        );
     }
 
     #[test]
@@ -1431,7 +1435,7 @@ mod tests {
         });
         table.handle_command(&Command::ExitedSearch { generation: 1 });
 
-        // As `ls -a` under a UTF-8 locale: the dot is ignored wherever it sits.
+        // Leading dots are ignored in each path segment.
         assert_eq!(
             vec![plain.path, hidden.path],
             table

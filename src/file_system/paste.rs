@@ -12,8 +12,7 @@ use crate::{
     command::{Command, ConflictChoice},
 };
 
-/// A paste running one source at a time, so a taken name can be answered for
-/// before the next source starts. Held only while the conflict prompt is open.
+/// Paste state retained across conflict prompts while earlier jobs may run.
 pub(super) struct PendingPaste {
     /// `Move` when true, `Copy` when false.
     pub(super) is_move: bool,
@@ -24,7 +23,7 @@ pub(super) struct PendingPaste {
     pub(super) failed: Vec<PathInfo>,
     /// How many tasks started, which decides the clipboard follow-up.
     pub(super) started: usize,
-    /// The standing `*All` answer, which answers every later collision.
+    /// The latest `*All` answer. Overwrite applies only to replaceable entries.
     pub(super) standing: Option<ConflictChoice>,
     /// Names of the sources started earlier in this paste. A second source of the
     /// same name is refused rather than asked about, like `mv a/x b/x d/`.
@@ -82,7 +81,7 @@ impl PendingPaste {
             .is_some_and(|name| self.claimed.contains(name))
     }
 
-    /// Records `src`'s destination name as taken, once its work is running.
+    /// Claims `src`'s destination name as soon as its job is queued.
     pub(super) fn claim(&mut self, src: &PathInfo) {
         if let Some(name) = src.path.file_name() {
             self.claimed.insert(name.to_os_string());
@@ -102,8 +101,8 @@ impl PendingPaste {
         )
     }
 
-    /// The clipboard follow-up once the paste ends: untouched if nothing started,
-    /// cleared after a clean run, otherwise reduced to what was not pasted.
+    /// Leaves the clipboard untouched if nothing started. Otherwise keeps only
+    /// sources that could not start or were abandoned.
     pub(super) fn clipboard_follow_up(self) -> Option<Command> {
         if self.started == 0 {
             return None;

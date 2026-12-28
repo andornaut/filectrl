@@ -14,7 +14,7 @@ mod table;
 mod unicode;
 
 pub use help::keybindings_help_text;
-pub use scrollbar::ScrollbarView;
+use scrollbar::ScrollbarView;
 
 use ratatui::buffer::CellWidth;
 use ratatui::{
@@ -28,7 +28,7 @@ use ratatui::{
 };
 
 /// A count as a terminal dimension, saturating at `u16::MAX` where `as` would wrap.
-pub(crate) fn as_dimension(count: usize) -> u16 {
+fn as_dimension(count: usize) -> u16 {
     u16::try_from(count).unwrap_or(u16::MAX)
 }
 
@@ -93,7 +93,7 @@ pub(super) trait View: CommandHandler {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum ListingCount {
+enum ListingCount {
     /// The directory's entries, `shown` of them in the table.
     Directory {
         shown: usize,
@@ -116,7 +116,7 @@ impl Default for ListingCount {
 
 /// Which listing the table shows. Views derive transitions from [`ListingMode::transition`].
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub(super) enum ListingMode {
+enum ListingMode {
     #[default]
     Normal,
     Search,
@@ -124,8 +124,8 @@ pub(super) enum ListingMode {
 }
 
 impl ListingMode {
-    /// The mode after `command`, or `None` when it does not change the mode.
-    pub(super) fn transition(command: &Command) -> Option<Self> {
+    /// The listing mode requested by `command`, if any.
+    fn transition(command: &Command) -> Option<Self> {
         match command {
             Command::NavigatedDirectory { .. } | Command::ShowDirectory => Some(Self::Normal),
             Command::StartSearch(_) => Some(Self::Search),

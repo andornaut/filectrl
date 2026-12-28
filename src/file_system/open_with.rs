@@ -87,9 +87,7 @@ fn dedupe_by_name(candidates: &mut Vec<AppCandidate>) {
 }
 
 #[cfg(target_os = "linux")]
-fn platform_candidates(path: &Path) -> anyhow::Result<Vec<AppCandidate>> {
-    linux::candidates_for(path)
-}
+use linux::candidates_for as platform_candidates;
 
 #[cfg(target_os = "macos")]
 #[allow(clippy::unnecessary_wraps)] // Same signature as the Linux lookup, which can fail.

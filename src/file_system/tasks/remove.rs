@@ -92,7 +92,7 @@ impl Remover {
         }
     }
 
-    /// Removes what `result` says was removed, or records why not. Returns whether it is gone.
+    /// Returns true for a removed or already absent entry. Records other failures.
     fn removed(&mut self, path: &Path, result: std::io::Result<()>) -> bool {
         match result {
             Err(error) if error.kind() != ErrorKind::NotFound => {

@@ -108,8 +108,7 @@ pub(super) struct CopyOutcome {
     pub(super) progress_threshold: u64,
 }
 
-/// The copy read buffer size, the same as coreutils `cp`. Keeps cancel latency near 10 ms under
-/// writeback throttling.
+/// The copy loop checks for cancellation between buffers.
 const COPY_BUFFER_BYTES: usize = 128 * 1024;
 
 /// The byte-copy stage shared by copy and cross-device move: sets the progress total for a
@@ -188,21 +187,51 @@ fn copy_path(
         return copy_entry(context, &metadata, old_path, new_path);
     }
     let temporary = new_path.with_file_name(temporary_name());
-    context.temporary = Some(temporary.clone());
+    copy_replacement(context, &metadata, old_path, new_path, &temporary)
+}
+
+fn copy_replacement(
+    context: &mut CopyContext<'_>,
+    metadata: &Metadata,
+    old_path: &Path,
+    new_path: &Path,
+    temporary: &Path,
+) -> bool {
+    // A previous process with the same PID may have left this name behind.
+    // Only clean up a name that was free before the copy.
+    match temporary.symlink_metadata() {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => {
+            context.errors.push(format!(
+                "Failed to check temporary path {}: {error}",
+                compact(temporary)
+            ));
+            return true;
+        }
+        Ok(_) => {
+            context.errors.push(format!(
+                "Cannot replace {}: temporary path {} already exists",
+                compact(new_path),
+                compact(temporary)
+            ));
+            return true;
+        }
+    }
+    context.temporary = Some(temporary.to_path_buf());
     let errors_before = context.errors.len();
-    let finished = copy_entry(context, &metadata, old_path, &temporary);
+    let finished = copy_entry(context, metadata, old_path, temporary);
     context.temporary = None;
     if finished && context.errors.len() == errors_before {
-        match fs::rename(&temporary, new_path) {
+        match fs::rename(temporary, new_path) {
             Ok(()) => return true,
             Err(error) => {
                 context
                     .errors
-                    .push(failed_transfer(is_move, old_path, new_path, &error));
+                    .push(failed_transfer(context.is_move, old_path, new_path, &error));
             }
         }
     }
-    let _ = fs::remove_file(&temporary);
+    let _ = fs::remove_file(temporary);
     finished
 }
 

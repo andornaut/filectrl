@@ -14,7 +14,7 @@ use crate::app::config::theme::Theme;
 use crate::file_system::path_info::{PathInfo, now_local};
 use crate::views::View;
 
-const MIN_HEIGHT: u16 = 3; // header + 1 data row + scrollbar
+const MIN_HEIGHT: u16 = 3; // header and two data lines
 const MIN_WIDTH: u16 = 8;
 
 impl View for TableView {
@@ -186,13 +186,7 @@ pub(super) fn visible_window(
         start = highest_start_keeping_visible(item_heights, selected, viewport_lines);
     }
 
-    let mut end = start;
-    let mut lines = 0;
-    while end < n && lines < viewport_lines {
-        lines += item_heights[end];
-        end += 1;
-    }
-    (start, end)
+    window_from(item_heights, viewport_lines, start)
 }
 
 /// Whether items `start..=selected` fit within `viewport_lines`.
@@ -219,9 +213,13 @@ fn wheel_window(item_heights: &[usize], viewport_lines: usize, first: usize) -> 
         n - 1,
         viewport_lines,
     ));
+    window_from(item_heights, viewport_lines, start)
+}
+
+fn window_from(item_heights: &[usize], viewport_lines: usize, start: usize) -> (usize, usize) {
     let mut end = start;
     let mut lines = 0;
-    while end < n && lines < viewport_lines {
+    while end < item_heights.len() && lines < viewport_lines {
         lines += item_heights[end];
         end += 1;
     }

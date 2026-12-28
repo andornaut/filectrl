@@ -329,7 +329,7 @@ mod tests {
         assert_eq!(vec!["raised by the key", "earlier error"], left);
     }
 
-    /// Only Esc clears alerts, not a click on a notice.
+    /// A notice dismissal can show the directory without clearing alerts.
     #[test]
     fn showing_the_directory_leaves_the_alerts() {
         let mut v = view();
