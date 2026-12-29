@@ -632,9 +632,11 @@ scratch, without host home, credentials, or a Docker socket. Dependencies and
 verification tools are installed in container scratch. Cargo tests use the frozen
 lockfile in offline mode. `make check` exports no artifacts.
 
-`tests/native/run` is reserved for macOS CI. It runs the native suite and Clippy
-inside a filesystem sandbox that permits writes only to the checkout and scratch.
-Positive and negative write probes verify enforcement before the suite starts.
+`tests/native/run` runs the native suite and Clippy in a macOS filesystem
+sandbox. Positive and negative write probes check that only the checkout and
+scratch are writable. The Release workflow runs it before building the Apple
+Silicon archive. Run the Test workflow manually to check macOS without
+building an archive.
 
 ### Releasing
 

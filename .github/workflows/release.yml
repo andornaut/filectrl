@@ -42,22 +42,21 @@ jobs:
     if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
     uses: ./.github/workflows/ai-attributions.yml
 
-  # Publishing waits on the same checks that guard main. Called only where a
-  # release can follow, since the Test workflow already runs on every push and
-  # pull request of its own accord, and the jobs below are gated the same way.
+  # Publishing gates on Linux tests and lint here, and native macOS tests in
+  # build-platform. Called only where a release can follow.
   test:
     if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
     uses: ./.github/workflows/test.yml
 
-  # Validates that every published target still compiles, and produces the
-  # archive both releases ship. Runs on tags too, so that a release is only
-  # created once all three targets are known to compile.
+  # Builds the archives both releases ship and runs the native macOS tests on
+  # the same runner that builds the Apple Silicon archive.
   build-platform:
     runs-on: ${{ matrix.os }}
     # Capped well under the six-hour default: nothing here runs longer than
     # six minutes, so a job still going at fifteen has hung rather than failed.
     timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         include:
           # Both Linux legs build with cross, in a container whose glibc (2.23,
@@ -90,6 +89,11 @@ jobs:
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
           toolchain: "1.100.1"
+          components: ${{ runner.os == 'macOS' && 'clippy' || '' }}
+
+      - name: Lint and test native macOS code
+        if: runner.os == 'macOS'
+        run: ./tests/native/run
 
       - name: Install cross
         if: matrix.cross

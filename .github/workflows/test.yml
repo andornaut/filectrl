@@ -8,9 +8,8 @@ on:
     branches: ["**"]
   pull_request:
     branches: [main]
-  # Called by the release workflow, so that nothing is published that this has
-  # not passed. Workflows do not wait on each other, so a green Test run beside
-  # a release says nothing about whether the release waited for it.
+  # Release calls this workflow to gate publishing on the Linux tests and
+  # lint. It runs the native macOS tests on its own build runner.
   workflow_call:
   workflow_dispatch:
 
@@ -32,8 +31,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Exercise each released platform on a native runner. The release's
-  # cross-builds verify compilation, while these jobs run the suite.
+  # Exercise both Linux architectures on native runners. Allow a manual run
+  # to exercise macOS without building a release archive.
   test-platform:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -44,6 +43,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        exclude:
+          - os: ${{ github.event_name != 'workflow_dispatch' && 'macos-latest' || '' }}
 
     steps:
       - name: Checkout code
@@ -79,7 +80,7 @@ jobs:
   # Cargo.toml declares rust-version = "1.97", and `@stable` stops testing it the
   # day 1.98 ships: the claim would go on being made with nothing checking it.
   # Linux only, because the floor is about the toolchain rather than the
-  # platform, and test-platform already covers macOS at stable.
+  # platform.
   test-floor:
     name: Test (rust 1.97)
     runs-on: ubuntu-latest
