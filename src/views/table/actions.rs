@@ -1,10 +1,7 @@
 use super::{TableView, style::PathSet};
 use crate::{
     command::{Command, ForegroundProgram, PromptAction, result::CommandResult},
-    file_system::{
-        home_directory,
-        path_info::{PathInfo, compact},
-    },
+    file_system::path_info::{PathInfo, compact},
 };
 
 /// The entries a delete prompt is waiting on.
@@ -77,13 +74,6 @@ impl TableView {
         let count = paths.len();
         self.pending_delete.set(paths);
         Command::OpenPrompt(PromptAction::Delete(count)).into()
-    }
-
-    pub(super) fn navigate_to_home_directory() -> CommandResult {
-        match home_directory() {
-            Ok(path) => Command::Open(path).into(),
-            Err(error) => error.into(),
-        }
     }
 
     pub(super) fn open_goto_prompt(&self) -> CommandResult {

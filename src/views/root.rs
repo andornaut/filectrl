@@ -444,6 +444,25 @@ mod tests {
         assert!(takes_click(&mut root, 1, 5));
     }
 
+    #[test]
+    fn pasted_text_reaches_an_open_prompt_while_the_terminal_is_too_small() {
+        let mut root = view();
+        broadcast(
+            &mut root,
+            &Command::OpenPrompt(PromptAction::Search(String::new())),
+        );
+        render(&mut root, 10, 4);
+
+        root.visit_command_handlers(&mut |handler| {
+            if handler.should_handle_key(InputMode::Prompt) {
+                handler.handle_paste("pasted");
+            }
+        });
+
+        let screen = render(&mut root, 80, 24);
+        assert!(screen.contains("pasted"), "{screen}");
+    }
+
     /// A release under the resize message never reaches the scrollbar, so a drag must not survive
     /// it.
     #[test]

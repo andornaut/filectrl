@@ -89,13 +89,7 @@ impl PromptView {
 
     /// Whether the open prompt is a y/n or conflict question rather than a text input.
     pub(super) fn is_confirmation(&self) -> bool {
-        matches!(
-            self.actions,
-            PromptAction::Conflict { .. }
-                | PromptAction::ConfirmPaste { .. }
-                | PromptAction::ConfirmQuit(_)
-                | PromptAction::Delete(_)
-        )
+        self.actions.is_confirmation()
     }
 
     fn label(&self) -> Vec<LabelLine> {

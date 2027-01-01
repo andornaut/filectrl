@@ -157,7 +157,7 @@ impl TableView {
             Some(Action::OpenWith) => self.open_with(),
             Some(Action::OpenInEditor) => self.run_in_foreground(ForegroundProgram::Editor),
             Some(Action::OpenInPager) => self.run_in_foreground(ForegroundProgram::Pager),
-            Some(Action::GoHome) => Self::navigate_to_home_directory(),
+            Some(Action::GoHome) => Command::GoHome.into(),
             Some(Action::Goto) => self.open_goto_prompt(),
             Some(Action::SelectNext) => self.select_next(),
             Some(Action::SelectPrevious) => self.select_previous(),
@@ -328,6 +328,7 @@ mod tests {
     #[test_case(KeyCode::Char('f'), KeyModifiers::NONE => "filter" ; "filter")]
     #[test_case(KeyCode::Char('/'), KeyModifiers::NONE => "search" ; "search")]
     #[test_case(KeyCode::Char(':'), KeyModifiers::NONE => "go to" ; "go to")]
+    #[test_case(KeyCode::Char('~'), KeyModifiers::NONE => "home" ; "home directory")]
     #[test_case(KeyCode::Char('h'), KeyModifiers::NONE => "parent" ; "parent directory")]
     #[test_case(KeyCode::Char('-'), KeyModifiers::NONE => "previous" ; "previous directory")]
     #[test_case(KeyCode::Char('l'), KeyModifiers::NONE => "open" ; "open")]
@@ -360,6 +361,7 @@ mod tests {
             {
                 "go to"
             }
+            Ok(Command::GoHome) => "home",
             Ok(Command::GoToParentDirectory) => "parent",
             Ok(Command::GoToPreviousDirectory) => "previous",
             Ok(Command::Open(path)) if path.display_name == "c" => "open",

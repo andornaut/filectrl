@@ -121,9 +121,10 @@ pub enum Command {
     },
 
     // Navigation
-    GoToParentDirectory, // Intent: resolved by FileSystem into NavigatedDirectory
-    GoToPreviousDirectory, // Intent: resolved by FileSystem into NavigatedDirectory
-    Open(PathInfo),      // Intent: FileSystem -> NavigatedDirectory (dir) or external open (file)
+    GoHome,                   // Intent: resolved by FileSystem into NavigatedDirectory
+    GoToParentDirectory,      // Intent: resolved by FileSystem into NavigatedDirectory
+    GoToPreviousDirectory,    // Intent: resolved by FileSystem into NavigatedDirectory
+    Open(PathInfo), // Intent: FileSystem -> NavigatedDirectory (dir) or external open (file)
     OpenWithPrompt(PathInfo), // Intent: RootView shows the "open with" picker for this path
     NavigatedDirectory {
         // Result: entries stream in afterward as ListingBatch.

@@ -189,6 +189,13 @@ impl FileSystem {
             .expect("directory is set before any navigation command")
     }
 
+    fn go_home(&mut self) -> CommandResult {
+        match home_directory() {
+            Ok(home) => self.open(&home),
+            Err(error) => error.into(),
+        }
+    }
+
     fn go_to_parent_directory(&mut self) -> CommandResult {
         match self.current_directory().parent() {
             Some(parent) => self.cd(parent, true),
@@ -788,7 +795,7 @@ impl FileSystem {
 }
 
 /// The home directory, once it is known to be readable.
-pub(crate) fn home_directory() -> Result<PathInfo> {
+fn home_directory() -> Result<PathInfo> {
     let home = directories::UserDirs::new()
         .map(|dirs| dirs.home_dir().to_path_buf())
         .ok_or_else(|| anyhow!("Cannot determine the home directory"))?;
@@ -2345,6 +2352,27 @@ mod tests {
         for expected in [first, second] {
             file_system.handle_command(&Command::GoToPreviousDirectory);
             assert_eq!(&expected, file_system.current_directory());
+        }
+        file_system.cancel_current_load();
+    }
+
+    #[test]
+    fn going_home_lists_the_home_directory() {
+        let bookmarks = TempDir::reserved("fs_bookmarks");
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        let root = TempDir::new("fs_go_home");
+        file_system.directory = Some(root.directory());
+
+        let result = file_system.handle_command(&Command::GoHome);
+
+        // Without a readable home the failure is all there is to report.
+        match home_directory() {
+            Ok(home) => assert_eq!(
+                home.path.canonicalize().unwrap(),
+                file_system.current_directory().path
+            ),
+            Err(error) => assert_eq!(CommandResult::from(error), result),
         }
         file_system.cancel_current_load();
     }

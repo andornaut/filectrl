@@ -522,7 +522,6 @@ fn has_unquoted_placeholder(template: &str) -> bool {
 fn deserialize_error(file: Option<&Path>, error: &toml::de::Error) -> anyhow::Error {
     let message = error.to_string();
     let message = message.lines().map(str::trim).collect::<Vec<_>>().join(" ");
-    let message = message.trim_end();
     match file {
         Some(file) => anyhow!("Cannot load {}: {message}", quoted(file)),
         None => anyhow!("Cannot load the config: {message}"),
