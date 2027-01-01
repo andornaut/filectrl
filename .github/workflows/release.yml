@@ -97,7 +97,7 @@ jobs:
 
       - name: Install cross
         if: matrix.cross
-        uses: taiki-e/install-action@v2.91.5
+        uses: taiki-e/install-action@v2.91.8
         with:
           # Pinned: the container image, and so the glibc the binaries need,
           # comes with the cross version.
