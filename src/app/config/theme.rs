@@ -163,15 +163,15 @@ impl FileType {
                 continue;
             };
 
-            let (fg, bg, attrs) = super::ls_colors::parse(value);
             // As in `ls`: a value of exactly empty, `0` or `00` is uncolored (plain,
-            // except `FALLTHROUGH_KEYS`); other reset-only values are colored and print
-            // plain; unrecognized codes leave the configured style alone.
+            // except `FALLTHROUGH_KEYS`); any other value ending up reset is colored and
+            // prints plain; unrecognized codes leave the configured style alone.
             let is_reset = matches!(value, "" | "0" | "00");
-            let is_plain = is_reset || value.split(';').all(|code| matches!(code, "0" | "00"));
-            if fg.is_none() && bg.is_none() && attrs == Modifier::empty() && !is_plain {
-                continue;
-            }
+            let (fg, bg, attrs) = match super::ls_colors::parse(value) {
+                Some(style) => style,
+                None if is_reset => (None, None, Modifier::empty()),
+                None => continue,
+            };
 
             if warn_on_rgb
                 && matches!(
@@ -417,6 +417,7 @@ mod tests {
     #[test_case("di=00:*.txt=0:*README=00" => (Style::default(), Some(Style::default()), Some(Style::default())) ; "an explicit reset")]
     #[test_case("di=:*.txt=:*README=" => (Style::default(), Some(Style::default()), Some(Style::default())) ; "an empty value")]
     #[test_case("di=0;00:*.txt=00;0" => (Style::default(), Some(Style::default()), None) ; "reset codes alone")]
+    #[test_case("di=31;00:*.txt=01;44;0" => (Style::default(), Some(Style::default()), None) ; "a reset after a color")]
     #[test_case("di=xyz:*.txt=x:*README=99" => (Style::from(red()), None, None) ; "unrecognized codes")]
     fn an_explicit_reset_renders_plain(ls_colors: &str) -> (Style, Option<Style>, Option<Style>) {
         let mut ft = FileType {

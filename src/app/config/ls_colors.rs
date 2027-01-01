@@ -1,11 +1,14 @@
 use ratatui::style::{Color, Modifier};
 
+/// The style an `LS_COLORS` value leaves in effect, or `None` when it has no
+/// effective code. A reset counts as one, so `31;00` is a plain style.
 // "08" is listed with an empty body: recognized, deliberately unsupported.
 #[allow(clippy::match_same_arms)]
-pub(super) fn parse(line: &str) -> (Option<Color>, Option<Color>, Modifier) {
+pub(super) fn parse(line: &str) -> Option<(Option<Color>, Option<Color>, Modifier)> {
     let mut fg: Option<Color> = None;
     let mut bg: Option<Color> = None;
     let mut attrs = Modifier::empty();
+    let mut is_reset = false;
 
     let codes: Vec<&str> = line.split(';').collect();
     let mut i = 0;
@@ -14,7 +17,7 @@ pub(super) fn parse(line: &str) -> (Option<Color>, Option<Color>, Modifier) {
         match codes[i] {
             // Text attributes
             // Reset/Normal: every attribute and both colors, as `ls` renders it
-            "00" | "0" => (fg, bg, attrs) = (None, None, Modifier::empty()),
+            "00" | "0" => (fg, bg, attrs, is_reset) = (None, None, Modifier::empty(), true),
             "01" | "1" => attrs |= Modifier::BOLD,   // Bold
             "02" | "2" => attrs |= Modifier::DIM,    // Dim
             "03" | "3" => attrs |= Modifier::ITALIC, // Italic
@@ -83,7 +86,8 @@ pub(super) fn parse(line: &str) -> (Option<Color>, Option<Color>, Modifier) {
         i += 1; // Move to next code
     }
 
-    (fg, bg, attrs)
+    let has_style = fg.is_some() || bg.is_some() || !attrs.is_empty();
+    (is_reset || has_style).then_some((fg, bg, attrs))
 }
 
 /// Parses an extended color sequence at `codes[i]` ("38"/"48"). Returns the
@@ -152,7 +156,7 @@ mod tests {
     #[test_case("38;5;200;01" => style(Some(Color::Indexed(200)), None, Modifier::BOLD) ; "extended color then modifier")]
     #[test_case("01;38;2;255;bad;0" => style(None, None, Modifier::BOLD) ; "a malformed group does not reset the modifiers")]
     fn parse_produces(line: &str) -> Style {
-        parse(line)
+        parse(line).unwrap()
     }
 
     #[test_case("" ; "empty input")]
@@ -161,8 +165,10 @@ mod tests {
     #[test_case("38;5;300" ; "256 index out of range")]
     #[test_case("38;2;255" ; "rgb sequence missing green and blue")]
     #[test_case("38;2;300;31;40" ; "rgb component out of range")]
+    #[test_case("38;2;300;0;0" ; "zeros in an invalid rgb group are not resets")]
+    #[test_case("08" ; "an unsupported attribute")]
     #[test_case("38;1" ; "an unrecognized extended color mode")]
     fn parse_produces_no_style(line: &str) {
-        assert_eq!(NONE, parse(line));
+        assert_eq!(None, parse(line));
     }
 }
