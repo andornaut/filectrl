@@ -78,10 +78,11 @@ impl CommandHandler for TableView {
             }
             Command::ExitedSearch { generation } => self.exited_search(*generation),
             Command::Bookmarks { bookmarks } => {
-                // Entering the view clears marks and the cursor; a reload keeps
-                // both, found again by path.
+                // Entering the view clears the marks, the filter and the cursor; a
+                // reload keeps them, finding marks and cursor again by path.
                 if previous_mode != ListingMode::Bookmarks {
                     self.clear_marks();
+                    self.content.clear_filter();
                     self.table_state.select(None);
                 }
                 self.content.set_bookmarks(bookmarks.clone());

@@ -309,11 +309,10 @@ impl DirectoryContent {
         self.search_root.as_deref()
     }
 
-    /// Replace the listing with the given bookmarks, keeping `directory`. The
-    /// visible listing is left for `sort`.
+    /// Replace the listing with the given bookmarks, keeping `directory` and the
+    /// filter. The visible listing is left for `sort`.
     pub(super) fn set_bookmarks(&mut self, items: Vec<PathInfo>) {
         self.set_mode(ListingMode::Bookmarks);
-        self.filter.clear();
         self.items = items;
         self.sorted_by = None;
         self.revision += 1;
@@ -845,19 +844,6 @@ mod tests {
         content.append(&[fx.file("hit", 1)]);
 
         assert_eq!(names(&content), vec!["hit"]);
-    }
-
-    #[test]
-    fn showing_the_bookmarks_drops_the_filter() {
-        Config::init_test();
-        let fx = TempDir::new("content");
-        let mut content = content();
-        content.set_filter("zzz".to_string());
-
-        content.set_bookmarks(vec![fx.subdirectory("mark")]);
-        content.sort(SortColumn::Name, SortDirection::Ascending);
-
-        assert_eq!(names(&content), vec!["mark"]);
     }
 
     #[test]

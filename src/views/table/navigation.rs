@@ -1088,6 +1088,23 @@ mod tests {
     }
 
     #[test]
+    fn a_bookmarks_reload_keeps_the_filter_but_opening_them_clears_it() {
+        let fx = TempDir::new("nav");
+        let mut table = listed(&fx, &[fx.file("apple", 1), fx.file("zebra", 1)]);
+        let bookmarks = |names: &[&str]| Command::Bookmarks {
+            bookmarks: names.iter().map(|name| fx.file(name, 1)).collect(),
+        };
+        table.handle_command(&Command::FilterChanged("ap".into()));
+        table.handle_command(&bookmarks(&["apricot", "banana"]));
+        assert_eq!(vec!["apricot", "banana"], visible_names(&table));
+
+        table.handle_command(&Command::FilterChanged("ap".into()));
+        table.handle_command(&bookmarks(&["apricot", "banana", "grape", "melon"]));
+
+        assert_eq!(vec!["apricot", "grape"], visible_names(&table));
+    }
+
+    #[test]
     fn a_search_ending_keeps_the_marks_but_still_ends_range_mode() {
         let fx = TempDir::new("nav");
         let mut table = listed(&fx, &[]);

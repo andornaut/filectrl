@@ -12,10 +12,12 @@ use crate::{
 impl CommandHandler for NoticesView {
     fn handle_command(&mut self, command: &Command) -> CommandResult {
         // Every listing-mode transition command has an arm below, so the rebuild still runs.
-        if let Some(mode) = ListingMode::transition(command)
-            && mode != ListingMode::Search
-        {
-            self.clear_search_notice();
+        let previous_mode = self.mode;
+        if let Some(mode) = ListingMode::transition(command) {
+            self.mode = mode;
+            if mode != ListingMode::Search {
+                self.clear_search_notice();
+            }
         }
         let result = match command {
             Command::CancelPrompt | Command::ConfirmDelete => {
@@ -73,8 +75,10 @@ impl CommandHandler for NoticesView {
             }
             // The transition hook above already cleared the search notice.
             Command::Bookmarks { .. } => {
-                // The bookmarks listing is unfiltered.
-                self.filter.clear();
+                // Opening the bookmarks shows them unfiltered; a reload keeps the filter.
+                if previous_mode != ListingMode::Bookmarks {
+                    self.filter.clear();
+                }
                 CommandResult::NotHandled
             }
             Command::SelectionChanged {

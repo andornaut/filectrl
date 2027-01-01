@@ -236,7 +236,7 @@ Range mode survives a directory reload in the same way: its anchor and the marks
 
 ### Filtering
 
-The filter (<kbd>f</kbd>/<kbd>&#92;</kbd>) is a case-insensitive substring match against the Name column, so it matches what is on screen: the entry's own name in a normal listing, the path relative to the search root while searching, and the bookmark name in the bookmarks view. The table narrows as you type. <kbd>Enter</kbd> keeps the filter. <kbd>Esc</kbd>, or anything else that closes the prompt without submitting it (such as a double-click that opens a file), puts back the one that was applied when the prompt opened. Like any change to what is listed, the first edit clears the marks.
+The filter (<kbd>f</kbd>/<kbd>&#92;</kbd>) is a case-insensitive substring match against the Name column, so it matches what is on screen: the entry's own name in a normal listing, the path relative to the search root while searching, and the bookmark name in the bookmarks view. The table narrows as you type. <kbd>Enter</kbd> keeps the filter until you navigate, search, or open or close the bookmarks; a reload does not clear it. <kbd>Esc</kbd>, or anything else that closes the prompt without submitting it (such as a double-click that opens a file), puts back the one that was applied when the prompt opened. Like any change to what is listed, the first edit clears the marks.
 
 Directories carry a trailing `/` outside the bookmarks view, so `/` filters a listing down to directories, and `docs/` matches both the `docs` directory and, in search results, everything under it.
 
@@ -398,7 +398,7 @@ modifiers = ["bold"]
 
 #### LS_COLORS integration
 
-Off by default. With `use_ls_colors` in `[ui]`, colors from `$LS_COLORS` are applied on top of both themes' file type colors, whichever theme is included, including patterns such as `*.tar=01;31`. A pattern matches the end of the whole name as `ls` does: `*.gitignore` colors the dotfile `.gitignore`, case is ignored unless the same pattern is listed in two cases, and the last listed match wins. An explicit reset (a value of exactly `00`, `0`, or nothing, as in `di=00` or `*.txt=`) renders those entries plain, as `ls` does, except for the keys `ls` only consults while they are colored: `ow`, `st`, `tw`, `su`, `sg`, `ex` and `or` reset that way are skipped, so the entry takes the next rule's color (`ow=00` shows other-writable directories in the `di` color). Other values made only of reset codes, such as `0;00`, count as a color and render plain for every key. A reset clears the colors and attributes before it, so `31;00` renders plain too.
+Off by default. With `use_ls_colors` in `[ui]`, colors from `$LS_COLORS` are applied on top of both themes' file type colors, whichever theme is included, including patterns such as `*.tar=01;31`. A pattern matches the end of the whole name as `ls` does: `*.gitignore` colors the dotfile `.gitignore`, case is ignored unless the same pattern is listed in two cases, and the last listed match wins. An explicit reset (a value of exactly `00`, `0`, or nothing, as in `di=00` or `*.txt=`) renders those entries plain, as `ls` does, except for the keys `ls` only consults while they are colored: `ow`, `st`, `tw`, `su`, `sg`, `ex` and `or` reset that way are skipped, so the entry takes the next rule's color (`ow=00` shows other-writable directories in the `di` color). Any other value that ends up reset, such as `0;00` or `31;00`, counts as a color and renders plain for every key.
 
 ```toml
 [ui]

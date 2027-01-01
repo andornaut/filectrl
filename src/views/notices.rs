@@ -11,6 +11,7 @@ use std::{
 use notice::Notice;
 use ratatui::layout::Rect;
 
+use super::ListingMode;
 use crate::{
     app::clipboard::ClipboardEntry,
     app::config::keybindings::{Action, KeyBindings},
@@ -36,6 +37,8 @@ pub(super) struct NoticesView {
     hint: String,
     cancel_hint: String,
     filter: String,
+    /// The listing shown, to tell a bookmarks reload from opening them.
+    mode: ListingMode,
     mark_count: usize,
     /// Whether the marks are a range being extended.
     range: bool,
@@ -72,6 +75,7 @@ impl NoticesView {
             hint,
             cancel_hint,
             filter: String::new(),
+            mode: ListingMode::default(),
             mark_count: 0,
             range: false,
             search_query: None,
@@ -453,6 +457,21 @@ mod tests {
         v.handle_command(&Command::Bookmarks { bookmarks: vec![] });
 
         assert_eq!(v.filter, "");
+        assert!(v.notices.is_empty());
+    }
+
+    #[test]
+    fn a_bookmarks_reload_keeps_the_filter_notice_until_they_are_opened_again() {
+        let mut v = view();
+        v.handle_command(&Command::Bookmarks { bookmarks: vec![] });
+        v.handle_command(&Command::FilterChanged("ap".into()));
+
+        v.handle_command(&Command::Bookmarks { bookmarks: vec![] });
+        assert_eq!(tags(&v.notices), vec!["filter"]);
+
+        v.handle_command(&Command::ShowDirectory);
+        v.handle_command(&Command::FilterChanged("ap".into()));
+        v.handle_command(&Command::Bookmarks { bookmarks: vec![] });
         assert!(v.notices.is_empty());
     }
 
