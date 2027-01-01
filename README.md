@@ -135,9 +135,9 @@ _**Prompt mode**_
 
 In the Go to prompt, `~` and a leading `~/` refer to your home directory. Other relative paths, including `~backup`, start in the current directory.
 
-Use <kbd>↓</kbd> and <kbd>↑</kbd> to cycle through suggestions. The counter shows your position as `(N of M)`. Both directions wrap. At the end of the input, <kbd>Enter</kbd> opens the suggested directory, so typing `/tmp/fo` can take you to `/tmp/foo/`. Move the cursor away from the end to dismiss the suggestion. Directories with more than 10,000 entries have no suggestions.
+Use <kbd>↓</kbd> and <kbd>↑</kbd> to cycle through suggestions. The counter shows your position as `(N of M)`. Both directions wrap. At the end of the input, <kbd>Enter</kbd> opens the suggested directory or file, so typing `/tmp/fo` can take you to `/tmp/foo/`. Move the cursor away from the end to dismiss the suggestion. Directories with more than 10,000 entries have no suggestions.
 
-A key with no prompt binding is passed to the text input ([ratatui-textarea](https://github.com/ratatui/ratatui-textarea)), whose defaults are emacs-style: besides the keys above, <kbd>Ctrl</kbd>+<kbd>b</kbd>/<kbd>f</kbd> move by character, <kbd>Ctrl</kbd>+<kbd>h</kbd>/<kbd>d</kbd> delete before and after the cursor, and <kbd>Ctrl</kbd>+<kbd>y</kbd> pastes the text last cut in the prompt. The input is one line: <kbd>Tab</kbd> (outside the Go to prompt), <kbd>Enter</kbd> with a modifier, and <kbd>Ctrl</kbd>+<kbd>m</kbd> are ignored rather than inserted.
+A key with no prompt binding is passed to the text input ([ratatui-textarea](https://github.com/ratatui/ratatui-textarea)), whose defaults are emacs-style: besides the keys above, <kbd>Ctrl</kbd>+<kbd>b</kbd>/<kbd>f</kbd> move by character, <kbd>Ctrl</kbd>+<kbd>h</kbd>/<kbd>d</kbd> delete before and after the cursor, and <kbd>Ctrl</kbd>+<kbd>y</kbd> pastes the text last cut, copied, or deleted by word or line in the prompt. The input is one line: <kbd>Tab</kbd> (outside the Go to prompt), <kbd>Enter</kbd> with a modifier, and <kbd>Ctrl</kbd>+<kbd>m</kbd> are ignored rather than inserted.
 
 Text pasted through the terminal (bracketed paste) goes into a text prompt as one line, with its line breaks removed. A paste anywhere else, including a y/n prompt, is ignored, so pasted text never acts as keys.
 
@@ -190,7 +190,7 @@ When the destination already contains an entry with the same name, the paste sto
 - Two pasted entries of the same name never collide: like `mv a/x b/x dest/`, the first takes the name and the second is refused and stays on the clipboard.
 - <kbd>K</kbd> cancels a whole paste or delete at once. Pressed again, it reaches the paste or delete before it.
 - If nothing was queued, the clipboard stays unchanged. Otherwise it keeps only entries FileCTRL refused before queuing and those you abandoned at a prompt.
-- A cut across filesystems that failed to copy any entry keeps its whole original.
+- If any part of a cut across filesystems fails to copy, the whole original is kept.
 
 Permissions and times, moves across filesystems, and the edge cases above are described under [Copy and paste details](#copy-and-paste-details).
 
@@ -216,7 +216,7 @@ Mark entries to apply chmod, copy, cut, or delete to several at once.
 | <kbd>V</kbd>                  | Enter range mode: the current row becomes the anchor. Press again to exit, keeping the marks                                   |
 | <kbd>Esc</kbd>                | Clear all marks and exit range mode, before anything else <kbd>Esc</kbd> clears                                                |
 
-In range mode, moving the cursor or clicking extends the marked range from the anchor to the cursor. Marks made before entering range mode are kept, so ranges and single marks combine. Outside range mode, clicking only moves the cursor. The mouse wheel scrolls the list three rows at a time without moving the cursor, so it never extends a range; the next key acts on the cursor and brings it back into view. Marking clears the clipboard. The notices bar shows the mark count as `[Marked] N items`, or `[Range] N items` while range mode is on. Clicking a notice clears what it names. Clearing a filter also drops the marks, and closing a search drops both; only the clipboard notice clears the clipboard.
+In range mode, moving the cursor or clicking extends the marked range from the anchor to the cursor. Marks made before entering range mode are kept, so ranges and single marks combine. Outside range mode, clicking only moves the cursor. The mouse wheel scrolls the list three rows at a time without moving the cursor, so it never extends a range; the next key acts on the cursor and brings it back into view. Marking clears the clipboard. The notices bar shows the mark count as `[Marked] N items`, or `[Range] N items` while range mode is on. Clicking a notice clears what it names, except for a running operation. Clearing a filter also drops the marks, and closing a search drops both; only the clipboard notice clears the clipboard.
 
 What happens to the marks depends on why the listing changed:
 
@@ -232,7 +232,7 @@ What happens to the marks depends on why the listing changed:
 | Copying or cutting                                                                  | Kept, so what is on the clipboard stays marked               |
 | chmod, delete, or pasting                                                           | Consumed by the operation                                    |
 
-Range mode survives a directory reload in the same way: its anchor and the marks made before it are re-found by path, and the range extends from the anchor again once the cursor moves. Range mode ends if the anchor disappears, the search finishes or is cancelled, or the marks are cleared. Copying and cutting preserve it.
+Range mode survives a directory reload in the same way: its anchor and the marks made before it are re-found by path, and the range extends from the anchor again once the cursor moves. Range mode ends if the anchor disappears, the marks are cleared, a search finishes, is cancelled or has its results refreshed, or the bookmarks view reloads. Copying and cutting preserve it.
 
 ### Filtering
 
@@ -248,8 +248,8 @@ Search (<kbd>/</kbd>) walks the current directory recursively, matching a case-i
 
 Two settings in `[file_system]` limit the search.
 
-- `search_max_depth` limits how far the search descends. FileCTRL warns once if it skips deeper directories and continues elsewhere.
-- If another match would exceed `search_max_results`, the search stops with a warning and keeps the results already found.
+- `search_max_depth` (20 by default) limits how far the search descends. FileCTRL warns once if it skips deeper directories and continues elsewhere.
+- If another match would exceed `search_max_results` (10,000 by default), the search stops with a warning and keeps the results already found.
 
 Results appear as the walk finds them and settle into the sort order once it ends, whether it finished or was cancelled. The cursor then goes to the top row, unless you moved it or marked a row while the results streamed in, in which case it stays on that entry. Navigating to another directory stops the walk; a reload does not.
 
@@ -339,8 +339,7 @@ open_filectrl_window = "open -a Terminal %s"
 | <kbd>PageDown</kbd>, <kbd>PageUp</kbd> (and their normal-mode bindings)                                              | Move a page down or up                |
 | <kbd>→</kbd>/<kbd>l</kbd>/<kbd>Enter</kbd>                                                                           | Open with the selected application    |
 | <kbd>1</kbd> to <kbd>9</kbd>                                                                                         | Open with that numbered application   |
-| <kbd>o</kbd>                                                                                                         | Close the picker                      |
-| <kbd>Esc</kbd>                                                                                                       | Close the picker                      |
+| <kbd>o</kbd>/<kbd>Esc</kbd>/<kbd>q</kbd>                                                                             | Close the picker                      |
 
 Only the first nine rows have a number; scroll to reach the rest. Applications that share a name are collapsed to the best ranked one.
 
@@ -496,7 +495,7 @@ The help view (<kbd>?</kbd>) reflects the configured keybindings.
 
 - ["Desktop Entry" specification](https://specifications.freedesktop.org/desktop-entry/desktop-entry-spec-latest.html)
 
-To make `filectrl` the default application for opening directories:
+To make `filectrl` the default application for opening directories, run this from a source checkout:
 
 ```bash
 cp filectrl.desktop ~/.local/share/applications/
@@ -547,7 +546,7 @@ A paste copies the way `cp -R` does without `-p`: the umask applies to each entr
 Collisions:
 
 - Any unrecognized key, including <kbd>Ctrl</kbd>+<kbd>o</kbd>, abandons the rest of the paste.
-- A move within one filesystem replaces an entry with a single rename. A copy, or a cut across filesystems, is written under a hidden name beside the entry, `.filectrl-<pid>-<n>`, and renamed over it once complete: one that fails or is cancelled leaves the old entry as it was. One left behind by a process that was killed part way can be deleted. A replacement needs room for both entries at once.
+- A move within one filesystem replaces an entry with a single rename. A copy, or a cut across filesystems, is written under a hidden name beside the entry, `.filectrl-<pid>-<n>`, and renamed over it once complete: one that fails or is cancelled leaves the old entry as it was. One left behind by a process that was killed part way can be deleted.
 - <kbd>K</kbd> stops the entry being copied, moved or removed at its next check, and the ones queued behind it end without running.
 - Once a paste queues any work, skipped entries leave the clipboard too. A failed or cancelled job is reported but never put back on the clipboard, even if it was still waiting to run. Its original is left where it was.
 
@@ -601,8 +600,8 @@ when installed. Run `cargo fmt` and stage the result when formatting fails.
 
 `scripts/test-in-container` runs the suite in a stock Rust container. Native
 `cargo fmt` and `cargo clippy` commands remain available. `make check` runs
-Rust and Prettier formatting checks, Linux and macOS target Clippy checks, dependency and Markdown checks,
-offline tests, and a release build:
+Rust and Prettier formatting checks, Linux and macOS target Clippy checks,
+dependency, Markdown and ShellCheck checks, offline tests, and a release build:
 
 ```bash
 make check                          # complete container verification gate
@@ -616,11 +615,11 @@ scratch, without host home, credentials, or a Docker socket. Dependencies and
 verification tools are installed in container scratch. Cargo tests use the frozen
 lockfile in offline mode. `make check` exports no artifacts.
 
-`tests/native/run` runs the native suite and Clippy in a macOS filesystem
-sandbox. Positive and negative write probes check that only the checkout and
-scratch are writable. The Release workflow runs it before building the Apple
-Silicon archive. Run the Test workflow manually to check macOS without
-building an archive.
+`tests/native/run` works only in GitHub Actions. It runs the native suite and
+Clippy in a macOS filesystem sandbox. Positive and negative write probes check
+that only the checkout and scratch are writable. The Release workflow runs it
+before building the Apple Silicon archive. Run the Test workflow manually to
+check macOS without building an archive.
 
 ### Releasing
 
