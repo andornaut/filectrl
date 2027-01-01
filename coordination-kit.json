@@ -5,8 +5,8 @@
       "path": ".",
       "review": {
         "required": true,
-        "harness": "claude",
-        "model": "opus"
+        "harness": "pi-roam",
+        "model": "anthropic/claude-opus-5-6"
       }
     }
   }
