@@ -23,9 +23,9 @@ use filectrl::{
 #[argh(help_triggers("-h", "--help"))]
 // Each bool is an `#[argh(switch)]`, one per command-line flag.
 #[allow(clippy::struct_excessive_bools)]
-/// FileCTRL is a light, opinionated, responsive, theme-able, and simple Text User Interface (TUI) file manager for Linux and macOS
+/// FileCTRL is a terminal file manager for Linux and macOS
 struct Args {
-    /// path to a configuration file
+    /// use this file in place of the usual user config
     #[argh(option, short = 'c', from_str_fn(decode_path))]
     config: Option<PathBuf>,
 
@@ -45,7 +45,7 @@ struct Args {
     #[argh(switch)]
     print_default_theme: bool,
 
-    /// print the keybindings, then exit
+    /// print the configured keybindings, then exit
     #[argh(switch)]
     print_keybindings: bool,
 
@@ -53,7 +53,7 @@ struct Args {
     #[argh(switch, short = 'V')]
     version: bool,
 
-    /// path to a directory to navigate to
+    /// starting directory (defaults to the current directory)
     #[argh(positional, from_str_fn(decode_path))]
     directory: Option<PathBuf>,
 }

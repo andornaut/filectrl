@@ -31,7 +31,7 @@ sudo mv filectrl /usr/local/bin/
 
 The archives also contain `LICENSE` and `README.md`; `tar -xz filectrl` extracts only the binary.
 
-On macOS, a binary downloaded with a browser is quarantined; allow the _unsigned_ binary to run (`curl` sets no quarantine attribute, so this step is not needed after the command above):
+On macOS, if you downloaded the archive in a browser, remove the quarantine attribute from the unsigned binary before installing it. Skip this step if you used `curl`.
 
 ```bash
 xattr -d com.apple.quarantine filectrl
@@ -58,22 +58,13 @@ filectrl [OPTIONS] [DIRECTORY]
 | `--no-truecolor`         | Use the 256-color theme instead of detecting truecolor support                  |
 | `--print-default-config` | Print the default config, then exit                                             |
 | `--print-default-theme`  | Print the default theme, then exit                                              |
-| `--print-keybindings`    | Print the keybindings, then exit                                                |
+| `--print-keybindings`    | Print the configured keybindings, then exit                                     |
 | `-V`, `--version`        | Print the version, then exit                                                    |
 | `-h`, `--help`           | Print usage, then exit                                                          |
 
 `DIRECTORY` defaults to the current working directory. If given, it must exist, be a directory, and be listable, or FileCTRL exits with an error, like `ls`.
 
-The four flags below act and exit. They are mutually exclusive, and each accepts only the arguments that change what it does:
-
-| Flag                     | Also accepts            |
-| ------------------------ | ----------------------- |
-| `--print-default-config` | nothing                 |
-| `--print-default-theme`  | nothing                 |
-| `--print-keybindings`    | `--config`, `--include` |
-| `--version`              | nothing                 |
-
-Anything else is reported rather than ignored.
+Use `--version`, `--print-default-config` and `--print-default-theme` alone. `--print-keybindings` accepts only `--config` and `--include`. Other combinations with these four flags are errors.
 
 Signal handling and exit statuses are described under [Signals](#signals).
 
@@ -107,7 +98,7 @@ _**Normal mode**_
 | Rename                                                                                                                    | <kbd>r</kbd>/<kbd>F2</kbd>                                                                                                                           |
 | Chmod (octal)                                                                                                             | <kbd>P</kbd> (Uppercase)                                                                                                                             |
 | Create directory                                                                                                          | <kbd>c</kbd>                                                                                                                                         |
-| Delete                                                                                                                    | <kbd>d</kbd>/<kbd>Delete</kbd>                                                                                                                       |
+| Delete permanently (confirm with <kbd>y</kbd> or <kbd>Y</kbd>, any other key cancels)                                     | <kbd>d</kbd>/<kbd>Delete</kbd>                                                                                                                       |
 | Filter                                                                                                                    | <kbd>f</kbd>/<kbd>&#92;</kbd>                                                                                                                        |
 | Search                                                                                                                    | <kbd>/</kbd>                                                                                                                                         |
 | Add bookmark                                                                                                              | <kbd>B</kbd> (Uppercase)                                                                                                                             |
@@ -142,9 +133,9 @@ _**Prompt mode**_
 | Accept path suggestion (cursor at end of input) | <kbd>Tab</kbd>                                                                                                                 |
 | Cycle path suggestions (cursor at end of input) | <kbd>↓</kbd>/<kbd>↑</kbd>                                                                                                      |
 
-In the Go to prompt, `~` alone or a leading `~/` stands for the home directory. Other input that is not an absolute path, `~backup` included, is relative to the current directory.
+In the Go to prompt, `~` and a leading `~/` refer to your home directory. Other relative paths, including `~backup`, start in the current directory.
 
-A suggestion is shown with its position as `(N of M)`, and cycling wraps in both directions. <kbd>Enter</kbd> with the cursor at the end of the input accepts the suggestion shown before going there, so `/tmp/fo` opens `/tmp/foo/` when that is the suggestion. Moving the cursor off the end of the input dismisses it. A directory of more than 10,000 entries offers no suggestions.
+Use <kbd>↓</kbd> and <kbd>↑</kbd> to cycle through suggestions. The counter shows your position as `(N of M)`. Both directions wrap. At the end of the input, <kbd>Enter</kbd> opens the suggested directory, so typing `/tmp/fo` can take you to `/tmp/foo/`. Move the cursor away from the end to dismiss the suggestion. Directories with more than 10,000 entries have no suggestions.
 
 A key with no prompt binding is passed to the text input ([ratatui-textarea](https://github.com/ratatui/ratatui-textarea)), whose defaults are emacs-style: besides the keys above, <kbd>Ctrl</kbd>+<kbd>b</kbd>/<kbd>f</kbd> move by character, <kbd>Ctrl</kbd>+<kbd>h</kbd>/<kbd>d</kbd> delete before and after the cursor, and <kbd>Ctrl</kbd>+<kbd>y</kbd> pastes the text last cut in the prompt. The input is one line: <kbd>Tab</kbd> (outside the Go to prompt), <kbd>Enter</kbd> with a modifier, and <kbd>Ctrl</kbd>+<kbd>m</kbd> are ignored rather than inserted.
 
@@ -171,9 +162,9 @@ Bookmarks are symlinks to folders, stored in a `bookmarks/` directory beside the
 | <kbd>Enter</kbd>                 | Navigate to the linked folder                                               |
 | <kbd>r</kbd>, <kbd>d</kbd>       | Rename or delete the bookmark                                               |
 
-Adding a bookmark, pasting, and creating a directory are refused while the bookmarks are shown, since each would act on the directory hidden behind them.
+While viewing bookmarks, you can't add a bookmark, paste or create a directory. These actions would affect the directory hidden behind the bookmarks.
 
-Names must be unique, cannot be empty, and cannot contain a path separator. A name is used as typed, surrounding whitespace included, the same as for rename and create.
+Each bookmark needs a unique, nonempty name without a path separator. FileCTRL preserves leading and trailing spaces, just as it does when you rename an entry or create a directory.
 
 ### Copy / paste
 
@@ -185,27 +176,27 @@ Without a system clipboard (e.g. over SSH or on a bare console), copy and paste 
 
 When the destination already contains an entry with the same name, the paste stops and asks:
 
-| Key            | Action                                  |
-| -------------- | --------------------------------------- |
-| <kbd>s</kbd>   | Skip this entry                         |
-| <kbd>S</kbd>   | Skip every collision the paste meets    |
-| <kbd>o</kbd>   | Replace the existing entry              |
-| <kbd>O</kbd>   | Replace every collision the paste meets |
-| <kbd>Esc</kbd> | Abandon the rest of the paste           |
+| Key            | Action                               |
+| -------------- | ------------------------------------ |
+| <kbd>s</kbd>   | Skip this entry                      |
+| <kbd>S</kbd>   | Skip every collision the paste meets |
+| <kbd>o</kbd>   | Replace the existing entry           |
+| <kbd>O</kbd>   | Replace all eligible entries         |
+| <kbd>Esc</kbd> | Abandon the rest of the paste        |
 
-- If either entry is a directory, the prompt offers only the skip choices. Directories are never merged or replaced.
+- If either entry is a directory, FileCTRL asks you to skip it even after <kbd>O</kbd>. At this prompt, <kbd>o</kbd> and <kbd>O</kbd> do nothing. Directories are never merged or replaced.
 - <kbd>o</kbd> and <kbd>O</kbd> answer for the name, like `cp -f` and `mv -f`: whatever holds it when that entry is pasted is replaced. A replacement that fails or is cancelled leaves the old entry.
 - If another program takes a free name before FileCTRL writes the entry, the entry fails. On filesystems without atomic no-replace rename, a move can replace the intervening entry.
 - Two pasted entries of the same name never collide: like `mv a/x b/x dest/`, the first takes the name and the second is refused and stays on the clipboard.
 - <kbd>K</kbd> cancels a whole paste or delete at once. Pressed again, it reaches the paste or delete before it.
-- A paste consumes the clipboard as its entries start. What never started (collisions you abandon, entries refused before starting) stays on it, so pasting again retries exactly those.
+- If nothing was queued, the clipboard stays unchanged. Otherwise it keeps only entries FileCTRL refused before queuing and those you abandoned at a prompt.
 - A cut across filesystems that failed to copy any entry keeps its whole original.
 
 Permissions and times, moves across filesystems, and the edge cases above are described under [Copy and paste details](#copy-and-paste-details).
 
 ### Chmod
 
-Chmod (<kbd>P</kbd>) refuses a symlink rather than changing its target.
+Press <kbd>P</kbd> and enter an octal mode such as `644` (maximum `7777`). This changes the marked entries or, if none are marked, the entry under the cursor. Chmod skips symlinks with an error and never recurses.
 
 ### Entries that change after they are listed
 
@@ -227,7 +218,7 @@ Mark entries to apply chmod, copy, cut, or delete to several at once.
 
 In range mode, moving the cursor or clicking extends the marked range from the anchor to the cursor. Marks made before entering range mode are kept, so ranges and single marks combine. Outside range mode, clicking only moves the cursor. The mouse wheel scrolls the list three rows at a time without moving the cursor, so it never extends a range; the next key acts on the cursor and brings it back into view. Marking clears the clipboard. The notices bar shows the mark count as `[Marked] N items`, or `[Range] N items` while range mode is on. Clicking a notice clears what it names. Clearing a filter also drops the marks, and closing a search drops both; only the clipboard notice clears the clipboard.
 
-Marks name entries but are stored as row positions, so what becomes of them depends on why the listing changed:
+What happens to the marks depends on why the listing changed:
 
 | Change                                                                              | Marks                                                        |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -262,13 +253,13 @@ Two settings in `[file_system]` limit the search.
 
 Results appear as the walk finds them and settle into the sort order once it ends, whether it finished or was cancelled. The cursor then goes to the top row, unless you moved it or marked a row while the results streamed in, in which case it stays on that entry. Navigating to another directory stops the walk; a reload does not.
 
-After the search ends, a refresh (<kbd>Ctrl</kbd>+<kbd>r</kbd>, a completed operation, or a watcher update) looks up each result by path. Missing paths and paths whose parent components are no longer directories drop out. If any lookup fails for another reason, FileCTRL keeps the entire previous result list and shows a warning.
+After a search ends, a refresh (<kbd>Ctrl</kbd>+<kbd>r</kbd>, a completed operation, or a watcher update) checks only the paths already listed. Run the search again to find new matches. Missing paths and paths whose parents are no longer directories disappear. If any other lookup fails, FileCTRL keeps the previous list and shows a warning.
 
 A finished search keeps its notice, with the query and how many results it found (`[Search: 42 results] query`), and the status bar's `# Items` counts the results while they are listed.
 
 ### Sorting
 
-<kbd>n</kbd>/<kbd>m</kbd>/<kbd>s</kbd> sort by name, modified time, or size; clicking a column header does the same. A header shows its key in brackets (`[N]ame`) while that key is the column's initial. Sorting by the same column again reverses it. Each column starts in the direction it is usually reached for:
+Press <kbd>n</kbd>, <kbd>m</kbd> or <kbd>s</kbd> to sort by name, modification time or size. You can also click a column header. Choose the same column again to reverse the order. If the shortcut matches the first letter of the heading, it appears in brackets, as in `[N]ame`. Each column has its own starting direction:
 
 | Column   | Default direction |
 | -------- | ----------------- |
@@ -287,14 +278,7 @@ The built-in [default configuration](./src/app/config/default_config.toml) is al
 
 `--config` replaces the user config rather than adding to it, so a key the given file leaves out falls back to the built-in default, not to the config directory's `config.toml`.
 
-`filectrl --print-default-config` prints the defaults to redirect into a file. It prints the configuration keys only; `--print-default-theme` prints the theme keys:
-
-```bash
-mkdir -p ~/.config/filectrl
-filectrl --print-default-config > ~/.config/filectrl/config.toml
-```
-
-Override only what you want to change:
+Run `filectrl --print-default-config` to see the settings and `filectrl --print-default-theme` to see the theme. Create the config directory if needed, then add only the settings you want to change to `config.toml`:
 
 ```toml
 # ~/.config/filectrl/config.toml
@@ -305,7 +289,7 @@ show_hidden_files = false
 sort_directories_first = false
 ```
 
-Logs are written to stderr only when it is redirected (e.g. `filectrl 2>filectrl.log`), since otherwise it is the terminal the interface is drawn on. `log_level` sets the level, and `$RUST_LOG` overrides it.
+To save logs, set `log_level` (`off` by default) and redirect stderr. `log_level` takes effect after the configuration loads. To trace loading too, run `RUST_LOG=debug filectrl 2>filectrl.log`. `RUST_LOG` overrides `log_level`.
 
 Validation is strict: an unrecognized key (a misspelled setting or theme property), an unknown modifier name, or an invalid value (such as a `refresh_debounce_milliseconds` below 100, an empty key list, or an opener without `%s` as its own unquoted word) makes FileCTRL exit with an error naming the file, rather than ignore it.
 
@@ -369,17 +353,17 @@ The list is built per platform:
 
 ### Theming
 
-`[theme]` applies to truecolor terminals and `[theme256]` to 256-color terminals. FileCTRL detects truecolor support via `$COLORTERM`; `--no-truecolor` selects the 256-color theme regardless. There is no flag for the other direction: a terminal that supports truecolor but does not set `$COLORTERM` (common under tmux, and under some SSH and `sudo` sessions) gets the 256-color theme, so set the variable yourself with `COLORTERM=truecolor filectrl`.
+FileCTRL uses `[theme]` when `$COLORTERM` contains `truecolor` or `24bit`. Otherwise it uses `[theme256]`. Use `--no-truecolor` to force 256 colors. If your terminal supports truecolor but the variable is missing, as can happen under tmux, SSH or `sudo`, run `COLORTERM=truecolor filectrl`.
 
 #### Style properties
 
-Each theme entry is a style. All three properties are optional; set `fg` or `bg` to `""` to inherit the parent widget's color.
+Each theme entry is a style. Omitted properties keep their current values. Set `fg` or `bg` to `""` to inherit the parent widget's color, or `modifiers` to `[]` to clear this style's modifiers.
 
-| Property    | Format           | Default   |
-| ----------- | ---------------- | --------- |
-| `fg`        | Color string     | Inherited |
-| `bg`        | Color string     | Inherited |
-| `modifiers` | Array of strings | `[]`      |
+| Property    | Format           |
+| ----------- | ---------------- |
+| `fg`        | Color string     |
+| `bg`        | Color string     |
+| `modifiers` | Array of strings |
 
 - **Truecolor** (`[theme]`): hex strings like `"#FF0000"`, or named colors like `"Red"`
 - **256 color** (`[theme256]`): decimal indexes `"0"` through `"255"`
@@ -431,7 +415,7 @@ include_files = ["theme.toml"]
 ```
 
 - Relative paths resolve from the directory containing the file that lists them, as named: a symlinked config or include file resolves from the directory holding the link, not the one it points to. Absolute paths are used as-is
-- Files merge in order, later ones taking precedence over the base config and over earlier files
+- FileCTRL applies each file, then its nested includes, before moving to the next file. Later settings win. Repeated files and cycles are skipped within each pass
 - The value must be an array of strings, and every listed file must exist, be a regular file (or a symlink to one), and parse, or FileCTRL exits with an error. The same holds for the config file and for `--include`
 
 Export the default theme, then edit it:
@@ -441,7 +425,7 @@ mkdir -p ~/.config/filectrl
 filectrl --print-default-theme > ~/.config/filectrl/solarized.toml
 ```
 
-`--include`/`-i` applies a theme without editing the config. It is repeatable and merges in order, later ones taking precedence. Unlike `include_files`, relative paths resolve against the current directory:
+Use `--include` (`-i`) to apply a theme without editing the config. FileCTRL processes these files in a separate pass after `include_files`, in command-line order. Relative paths start in the current working directory:
 
 ```bash
 filectrl -i ~/.config/filectrl/solarized.toml -i overrides.toml
@@ -538,7 +522,7 @@ update-desktop-database ~/.local/share/applications/
 | Paste                   | Replacing an entry needs room for the old and new entries at once.                                                                                                                                                   |
 | Paste                   | A cancelled copy leaves a partial file under its final name, unless it was replacing an entry.                                                                                                                       |
 | Paste                   | A process killed while replacing an entry leaves a hidden `.filectrl-<pid>-<n>` file beside it.                                                                                                                      |
-| Paste                   | A later "all" answer at the collision prompt replaces an earlier one, and any key that is not a choice abandons the paste.                                                                                           |
+| Paste                   | A new "all" choice at the collision prompt replaces the previous one.                                                                                                                                                |
 | Move across filesystems | Keeps mode and modification time only: not owner, group, access time, extended attributes or ACLs. Hard links become separate files.                                                                                 |
 | Move across filesystems | The original is removed once everything is copied, so anything written into it during the copy is lost. If any entry fails, the whole original is kept. Once removal starts, the move cannot be cancelled.           |
 | Clipboard               | Only absolute paths are pasted. Without a system clipboard (over SSH, on a console), copy and paste work within one window only.                                                                                     |
@@ -556,16 +540,16 @@ SIGTERM, SIGINT, SIGHUP, SIGQUIT, SIGUSR1, SIGUSR2 and SIGALRM restore the termi
 
 ### Copy and paste details
 
-The confirmation for an entry from elsewhere shows each path in full, except that where the terminal is too narrow a path loses its start to `…`, so the file name and the question stay visible. It is asked because any program can put such text on the clipboard. A shell line such as `cp build dist` copied from elsewhere is ignored, since its paths are not absolute. Without a system clipboard, the warning for pasting with nothing to paste says so, since an entry copied in another window would be unreachable.
+Any application can write to the clipboard, so FileCTRL asks before pasting an entry from elsewhere. On narrow terminals, it replaces the start of long paths with `…` to keep the filename and question visible. It ignores commands with relative paths such as `cp build dist`. If there's nothing to paste and no system clipboard, the warning explains why you can't paste across windows.
 
 A paste copies the way `cp -R` does without `-p`: the umask applies to each entry's mode, the original's setuid, setgid and sticky bits are dropped, and no times are kept (a directory created inside a setgid directory keeps the setgid bit it inherits). A cut that crosses filesystems copies and then removes the original, the way `mv` does: files and directories keep their full mode and modification time, and special files their mode. Nothing else is kept: not access times, owner, group, extended attributes or ACLs. Like `mv`, it removes the whole original once every entry is copied without an error, so something written into the original while the copy ran is removed with it, and from that point it can no longer be cancelled; an entry of it that cannot be removed is reported and the rest are still removed. Hard links in the original are copied as separate files, as a plain `cp -R` copies them, so names that shared one file no longer do.
 
 Collisions:
 
-- Modifier chords are not choices at a collision: <kbd>Ctrl</kbd>+<kbd>o</kbd> abandons the paste.
+- Any unrecognized key, including <kbd>Ctrl</kbd>+<kbd>o</kbd>, abandons the rest of the paste.
 - A move within one filesystem replaces an entry with a single rename. A copy, or a cut across filesystems, is written under a hidden name beside the entry, `.filectrl-<pid>-<n>`, and renamed over it once complete: one that fails or is cancelled leaves the old entry as it was. One left behind by a process that was killed part way can be deleted. A replacement needs room for both entries at once.
 - <kbd>K</kbd> stops the entry being copied, moved or removed at its next check, and the ones queued behind it end without running.
-- Entries you skip deliberately are not put back on the clipboard. If nothing started at all, the clipboard is unchanged. An entry that fails or is cancelled after it started, including while it waits behind other operations, is reported and is not put back on the clipboard; its original is left where it was.
+- Once a paste queues any work, skipped entries leave the clipboard too. A failed or cancelled job is reported but never put back on the clipboard, even if it was still waiting to run. Its original is left where it was.
 
 ## Developing
 

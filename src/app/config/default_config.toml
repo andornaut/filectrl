@@ -1,8 +1,7 @@
 # One of: off, error, warn, info, debug, or trace
-# Logs are written to stderr, only when it is redirected (e.g. `2>filectrl.log`)
-# Applies from the end of config loading onward, so it cannot show the messages
-# emitted while this file and its includes are being resolved; use $RUST_LOG for
-# those, which overrides this setting
+# To save logs, set a level here and redirect stderr (2>filectrl.log).
+# log_level applies after loading. RUST_LOG overrides it.
+# To trace config files and includes, run RUST_LOG=debug filectrl 2>filectrl.log
 log_level = "off"
 
 # Include files are merged on top of this config (later files take precedence)
@@ -11,9 +10,8 @@ log_level = "off"
 # include_files = ["theme.toml"]
 
 [file_system]
-# Minimum time between filesystem updates to avoid excessive refreshes, at
-# least 100. A directory that is slow to list waits at least four times as long
-# as its last listing took.
+# Minimum interval between refreshes in milliseconds (at least 100).
+# FileCTRL waits at least four times as long as the previous listing took.
 refresh_debounce_milliseconds = 500
 # Bounds on a recursive search: how many directory levels below the search root
 # are visited, and how many matches are collected before the walk stops
@@ -36,10 +34,9 @@ open_filectrl_window = "xterm -e filectrl %s" # e.g. "alacritty --command filect
 [openers.macos]
 open_directory = "open -a Terminal %s"
 open_file = "open %s"
-# Terminal has no way to run a program with the path as its own argument: the
-# only scriptable route types a command line into your login shell, which would
-# parse the name. So this opens a Terminal window in the directory instead; run
-# filectrl there.
+# This opens Terminal in the directory. Run filectrl there.
+# Starting it through Terminal's `do script` would make your login shell
+# parse the directory name as part of a command.
 open_filectrl_window = "open -a Terminal %s"
 
 [ui]
