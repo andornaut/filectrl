@@ -2,7 +2,12 @@
   "schema": 4,
   "projects": {
     "filectrl": {
-      "path": "."
+      "path": ".",
+      "review": {
+        "required": true,
+        "harness": "claude",
+        "model": "opus"
+      }
     }
   }
 }
