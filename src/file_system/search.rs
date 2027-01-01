@@ -434,30 +434,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_search_cancelled_before_it_starts_yields_no_results() {
-        let root = TempDir::new("search_cancelled");
-        std::fs::write(root.join("hit"), b"").unwrap();
-        let (tx, rx) = mpsc::channel();
-        let cancel = CancellationToken::new();
-        cancel.cancel();
-
-        search(
-            &default_limits(),
-            &tx,
-            &cancel,
-            root.path(),
-            "hit",
-            GENERATION,
-        );
-        drop(tx);
-        let commands: Vec<Command> = rx.into_iter().collect();
-
-        assert_eq!(Vec::<String>::new(), matched_names(&commands));
-        // The exit still fires: it clears the consumers' search state.
-        assert_eq!(1, exits(&commands));
-    }
-
     /// Cancellation cannot be scheduled between the walk's own checks from a
     /// synchronous test, so this is pinned on the helper both warnings use.
     #[test]
@@ -511,21 +487,21 @@ mod tests {
         }
     }
 
-    /// The root's failure is checked against a cancel only after `read_dir`, which
-    /// a cancel before the walk never reaches.
+    /// The exit still fires: it clears the consumers' search state.
     #[test]
     fn a_search_cancelled_before_it_starts_sends_only_its_exit() {
-        let root = TempDir::new("search_gone_superseded");
+        let root = TempDir::new("search_cancelled");
+        std::fs::write(root.join("hit"), b"").unwrap();
+        let (tx, rx) = mpsc::channel();
         let cancel = CancellationToken::new();
         cancel.cancel();
-        let (tx, rx) = mpsc::channel();
 
         search(
             &default_limits(),
             &tx,
             &cancel,
-            &root.join("missing"),
-            "x",
+            root.path(),
+            "hit",
             GENERATION,
         );
         drop(tx);

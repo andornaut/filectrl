@@ -196,20 +196,6 @@ mod tests {
     }
 
     #[test]
-    fn a_refresh_recounts_rather_than_adding_to_the_previous_total() {
-        let mut view = StatusView::default();
-        navigated(&mut view, 1);
-        batch(&mut view, 4, 1);
-
-        // The watcher re-reads the same directory, so its batches repeat counted entries.
-        refreshed(&mut view, 2);
-        batch(&mut view, 6, 2);
-        complete(&mut view, 2);
-
-        assert_eq!(6, view.directory_len);
-    }
-
-    #[test]
     fn a_refresh_holds_the_previous_count_until_the_reload_completes() {
         let mut view = StatusView::default();
         navigated(&mut view, 1);

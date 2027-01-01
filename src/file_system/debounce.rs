@@ -118,14 +118,6 @@ mod tests {
         }
 
         #[test]
-        fn call_at_threshold_triggers() {
-            let mut d = ProgressDebouncer::new(5, FLOOR, 1_000_000); // threshold = 50_000 bytes
-            let now = Instant::now();
-            d.should_trigger(now, 1); // first call
-            assert!(d.should_trigger(now + LATER, 50_000));
-        }
-
-        #[test]
         fn one_percent_of_the_total_is_due_and_less_is_not() {
             let mut d = ProgressDebouncer::new(1, FLOOR, 1_000); // threshold = 10
             let now = Instant::now();

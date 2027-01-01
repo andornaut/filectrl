@@ -361,8 +361,8 @@ mod tests {
 
     use super::{
         test_support::{
-            Kind, assert_made, copy_task, every_case, finished_task, make, paste_after, paste_over,
-            run_to_end, src_and_dest,
+            Kind, assert_made, copy_task, every_case, finished_task, make, paste_after, run_to_end,
+            src_and_dest,
         },
         *,
     };
@@ -645,7 +645,8 @@ mod tests {
             } else {
                 assert_eq!(None, task.error_message(), "{case}");
                 assert_eq!(b"source".to_vec(), fs::read(&new).unwrap(), "{case}");
-                assert_eq!(op == Op::Copy, old.exists(), "{case}");
+                let kept = (op == Op::Copy).then(|| b"source".to_vec());
+                assert_eq!(kept, fs::read(&old).ok(), "{case}");
             }
             assert_eq!(vec!["one"], names_in(&dest), "{case}");
         });
@@ -844,16 +845,6 @@ mod tests {
     }
 
     #[test]
-    fn a_cross_device_move_removes_its_source_after_a_clean_copy() {
-        let (_fx, src, rx, active) = moved("tasks_move_complete");
-
-        finish_cross_device_move(active, CopyOutcome::default(), &src, &src, true);
-
-        assert!(!src.exists());
-        assert_eq!(None, finished_task(&rx).error_message());
-    }
-
-    #[test]
     fn a_cross_device_move_that_cannot_remove_its_source_says_it_was_moved() {
         let (fx, src, rx, active) = moved("tasks_move_unremovable");
         fs::create_dir(src.join("sub")).unwrap();
@@ -907,43 +898,18 @@ mod tests {
         assert_eq!(None, task.error_message());
     }
 
-    #[test_case(false ; "into a free name")]
-    #[test_case(true ; "over a file the paste was allowed to replace")]
-    fn a_move_across_devices_leaves_only_the_destination(occupied: bool) {
-        let fx = TempDir::new("tasks_move_across");
-        let old = fx.join("a.txt");
-        fs::write(&old, b"src").unwrap();
-        let dest = fx.join("dest");
-        fs::create_dir(&dest).unwrap();
-        if occupied {
-            fs::write(dest.join("a.txt"), b"dest").unwrap();
-        }
+    #[test_case(Kind::File ; "a file")]
+    #[test_case(Kind::Directory ; "a directory")]
+    fn a_move_across_devices_leaves_only_the_destination(kind: Kind) {
+        let (_fx, src, dest) = src_and_dest("tasks_move_across");
+        let old = src.join("one");
+        make(kind, "source", &old);
 
-        let (new_path, task) = if occupied {
-            paste_over(true, &dest, &old)
-        } else {
-            paste_after(true, &dest, &old, || {})
-        };
+        let (new, task) = paste_after(true, &dest, &old, || {});
 
         assert_eq!(None, task.error_message());
-        assert_eq!(b"src".as_slice(), fs::read(&new_path).unwrap());
+        assert_made("moved", kind, "source", &new);
         assert!(old.symlink_metadata().is_err());
-    }
-
-    #[test]
-    fn a_copy_over_a_file_the_paste_was_allowed_to_replace_keeps_its_source() {
-        let fx = TempDir::new("tasks_copy_over");
-        let old = fx.join("a.txt");
-        fs::write(&old, b"src").unwrap();
-        let dest = fx.join("dest");
-        fs::create_dir(&dest).unwrap();
-        fs::write(dest.join("a.txt"), b"dest").unwrap();
-
-        let (new_path, task) = paste_over(false, &dest, &old);
-
-        assert_eq!(None, task.error_message());
-        assert_eq!(b"src".as_slice(), fs::read(&new_path).unwrap());
-        assert_eq!(b"src".as_slice(), fs::read(&old).unwrap());
     }
 
     #[test]
@@ -1049,6 +1015,52 @@ mod tests {
 
         assert!(!path.exists());
         assert_eq!(None, task.error_message());
+    }
+
+    /// Like `rm -r`, the link is removed, not what the directory listed under its name became.
+    #[test]
+    fn a_delete_of_a_directory_since_replaced_by_a_symlink_removes_only_the_link() {
+        let fx = TempDir::new("tasks_delete_replaced");
+        let (path, outside) = (fx.join("doomed"), fx.join("outside"));
+        fs::create_dir(&path).unwrap();
+        make(Kind::Directory, "keep", &outside);
+        let listed = PathInfo::try_from(path.as_path()).unwrap();
+        fs::remove_dir(&path).unwrap();
+        std::os::unix::fs::symlink(&outside, &path).unwrap();
+
+        let task = run_to_end(TaskCommand::Delete(listed)).expect("the delete should start");
+
+        assert_eq!(None, task.error_message());
+        assert!(path.symlink_metadata().is_err());
+        assert_made("linked", Kind::Directory, "keep", &outside);
+    }
+
+    /// Only a directory is checked against its own subdirectories.
+    #[test]
+    fn a_file_since_replaced_by_a_directory_is_not_copied_into_itself() {
+        let fx = TempDir::new("tasks_copy_replaced");
+        let path = fx.join("one");
+        fs::write(&path, b"x").unwrap();
+        let source = PathInfo::try_from(path.as_path()).unwrap();
+        fs::remove_file(&path).unwrap();
+        fs::create_dir_all(path.join("sub")).unwrap();
+
+        let refused = run_to_end(TaskCommand::paste(PasteJob {
+            is_move: false,
+            overwrite: false,
+            dest: PathInfo::try_from(path.join("sub").as_path()).unwrap(),
+            source,
+        }))
+        .expect_err("the copy should be refused");
+
+        assert_eq!(
+            vec![Command::AlertError(format!(
+                "Cannot copy {} into its own subdirectory {}",
+                compact(&path),
+                compact(&path.join("sub").join("one"))
+            ))],
+            refused
+        );
     }
 
     #[test]

@@ -410,6 +410,7 @@ mod tests {
 
         assert_eq!(PromptAction::Delete(2), action);
         assert_eq!(vec!["a", "b"], names(&table.pending_delete.paths));
+        assert_eq!(None, table.pending_delete_name());
     }
 
     #[test]
@@ -421,6 +422,7 @@ mod tests {
 
         assert_eq!(PromptAction::Delete(1), action);
         assert_eq!(vec!["c"], names(&table.pending_delete.paths));
+        assert_eq!(Some("c".to_string()), table.pending_delete_name());
     }
 
     #[test]
@@ -442,6 +444,7 @@ mod tests {
 
         table.delete();
         assert!(table.pending_delete.contains(&entries[0]));
+        assert!(table.pending_delete.contains(&entries[1]));
         assert!(!table.pending_delete.contains(&entries[2]));
 
         table.pending_delete.take();
@@ -453,7 +456,7 @@ mod tests {
         let (dir, mut table) = marked_table();
         std::fs::set_permissions(
             dir.join("c"),
-            std::os::unix::fs::PermissionsExt::from_mode(0o640),
+            std::os::unix::fs::PermissionsExt::from_mode(0o4640),
         )
         .unwrap();
         table.clear_marks();
@@ -468,7 +471,7 @@ mod tests {
             panic!("expected a Chmod prompt");
         };
         assert_eq!(vec!["c"], names(&paths));
-        assert_eq!("640", mode);
+        assert_eq!("4640", mode);
     }
 
     #[test]

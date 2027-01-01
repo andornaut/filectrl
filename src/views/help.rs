@@ -132,6 +132,9 @@ mod tests {
             view.max_scroll, view.scroll_offset,
             "scrolled past the last line"
         );
+
+        view.handle_scroll_action(Action::SelectFirst);
+        assert_eq!(0, view.scroll_offset, "jumped to the first line");
     }
 
     #[test]
@@ -196,15 +199,5 @@ mod tests {
             view.handle_scroll_action(Action::Quit)
         );
         assert_eq!(before, view.scroll_offset);
-    }
-
-    #[test]
-    fn toggling_help_open_starts_at_the_top() {
-        let mut view = help();
-        view.handle_scroll_action(Action::SelectLast);
-
-        view.reset_scroll();
-
-        assert_eq!(0, view.scroll_offset);
     }
 }

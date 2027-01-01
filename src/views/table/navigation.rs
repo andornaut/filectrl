@@ -1141,7 +1141,7 @@ mod tests {
         table.select(1); // ".b"
         table.toggle_mark();
 
-        let result = table.toggle_show_hidden();
+        let result = table.handle_key(KeyCode::Char('.'), KeyModifiers::NONE);
 
         assert!(!table.has_marks());
         assert_eq!(selected_basename(&table).as_deref(), Some("a"));
@@ -1157,10 +1157,9 @@ mod tests {
     }
 
     #[test]
-    fn starting_a_search_reports_the_cleared_cursor() {
+    fn starting_a_search_clears_the_cursor_and_the_marks_and_reports_it() {
         let fx = TempDir::new("nav");
-        let mut table = listed(&fx, &[fx.file("a", 1)]);
-        table.select(0);
+        let mut table = table_with_two_marks(&fx);
 
         let result = table.handle_command(&Command::StartSearch("a".into()));
 
@@ -1176,7 +1175,7 @@ mod tests {
     }
 
     #[test]
-    fn leaving_a_search_reports_the_cleared_cursor_before_reloading() {
+    fn leaving_a_search_clears_the_cursor_the_marks_and_the_filter_before_reloading() {
         let fx = TempDir::new("nav");
         let mut table = listed(&fx, &[]);
         table.handle_command(&Command::StartSearch("a".into()));
@@ -1185,10 +1184,13 @@ mod tests {
             items: vec![fx.file("a", 1)],
             generation: 1,
         });
-        table.select(0);
+        table.handle_command(&Command::FilterChanged("a".into()));
+        table.toggle_mark();
+        assert!(table.has_marks());
 
         let result = table.handle_command(&Command::ShowDirectory);
 
+        assert_eq!("", table.content.filter());
         assert_eq!(
             result.into_commands(),
             vec![
@@ -1622,6 +1624,26 @@ mod tests {
         });
         assert!(table.content.is_showing_bookmarks());
         assert_eq!(table.content.len(), 0);
+    }
+
+    /// The bookmarks replace the results without changing the generation.
+    #[test]
+    fn a_search_ending_behind_the_bookmarks_leaves_them_and_the_cursor_alone() {
+        let fx = TempDir::new("nav");
+        let mut table = streamed_search(&fx);
+        table.handle_command(&Command::Bookmarks {
+            bookmarks: vec![fx.file("mark-a", 1), fx.file("mark-b", 1)],
+        });
+        table.select(1);
+
+        table.handle_command(&Command::ExitedSearch { generation: 1 });
+        table.handle_command(&Command::SearchResultsRefreshed {
+            items: vec![fx.file("art", 1)],
+            generation: 1,
+        });
+
+        assert_eq!(vec!["mark-a", "mark-b"], visible_names(&table));
+        assert_eq!(Some("mark-b"), selected_name(&table));
     }
 
     #[test]

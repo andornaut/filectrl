@@ -419,7 +419,9 @@ mod tests {
     #[test_case("di=0;00:*.txt=00;0" => (Style::default(), Some(Style::default()), None) ; "reset codes alone")]
     #[test_case("di=31;00:*.txt=01;44;0" => (Style::default(), Some(Style::default()), None) ; "a reset after a color")]
     #[test_case("di=xyz:*.txt=x:*README=99" => (Style::from(red()), None, None) ; "unrecognized codes")]
-    fn an_explicit_reset_renders_plain(ls_colors: &str) -> (Style, Option<Style>, Option<Style>) {
+    fn a_reset_renders_plain_and_an_unrecognized_code_changes_nothing(
+        ls_colors: &str,
+    ) -> (Style, Option<Style>, Option<Style>) {
         let mut ft = FileType {
             directory: red(),
             ..FileType::default()
@@ -449,24 +451,6 @@ mod tests {
     }
 
     // --- apply_ls_colors round-trips ---
-
-    #[test]
-    fn apply_ls_colors_sets_executable_color() {
-        let mut ft = FileType::default();
-        ft.apply_ls_colors("ex=32", false);
-        assert_eq!(ft.executable().fg, Some(Color::Green));
-    }
-
-    #[test]
-    fn apply_ls_colors_keeps_the_configured_style_for_an_entry_that_parses_to_nothing() {
-        let mut ft = FileType::default();
-        ft.apply_ls_colors("di=34", false);
-
-        // "99" is unrecognized, so it must not replace the configured color.
-        ft.apply_ls_colors("di=99", false);
-
-        assert_eq!(ft.directory().fg, Some(Color::Blue));
-    }
 
     #[test]
     fn apply_ls_colors_skips_empty_colon_separated_entries() {

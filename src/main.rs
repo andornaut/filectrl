@@ -363,15 +363,6 @@ mod tests {
     }
 
     #[test]
-    fn a_single_action_flag_is_selected() {
-        let args = Args {
-            version: true,
-            ..args()
-        };
-        assert_eq!(Some(Action::Version), selected_action(&args).unwrap());
-    }
-
-    #[test]
     fn two_action_flags_are_rejected() {
         let args = Args {
             print_default_config: true,

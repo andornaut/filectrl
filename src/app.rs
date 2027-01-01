@@ -277,6 +277,7 @@ mod tests {
     use ratatui::crossterm::event::{
         Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
     };
+    use test_case::test_case;
 
     use super::*;
     use crate::{
@@ -337,6 +338,25 @@ mod tests {
         assert_eq!(vec![Command::Quit, Command::Quit], unhandled);
     }
 
+    /// Type-ahead: a key read in the same batch as the one that opens a prompt is
+    /// typed into it rather than run as an action.
+    #[test]
+    fn a_key_after_one_that_opens_a_prompt_in_the_same_batch_goes_to_the_prompt() {
+        let dir = TempDir::new("app_type_ahead");
+        let mut handlers = test_handlers(&dir);
+        let key = |c| Command::Key(KeyCode::Char(c), KeyModifiers::NONE);
+        assert_eq!(
+            vec![Command::Quit],
+            broadcast_commands(&mut handlers, vec![key('q')]),
+            "the fixture's second key must be an action outside a prompt"
+        );
+
+        let unhandled = broadcast_commands(&mut handlers, vec![key('/'), key('q')]);
+
+        assert_eq!(Vec::<Command>::new(), unhandled);
+        assert_eq!(InputMode::Prompt, handlers.root.mode());
+    }
+
     /// A handler that logs visits and can consume keys or derive commands.
     struct Spy {
         name: &'static str,
@@ -347,6 +367,15 @@ mod tests {
         derive_many: Vec<Command>,
         log: Rc<RefCell<Vec<&'static str>>>,
         children: Vec<Spy>,
+    }
+
+    /// The two inputs that stop at the handler that claims them.
+    fn key() -> Command {
+        Command::Key(KeyCode::Char('x'), KeyModifiers::NONE)
+    }
+
+    fn paste() -> Command {
+        Command::PasteText("x".into())
     }
 
     impl Spy {
@@ -390,6 +419,10 @@ mod tests {
             }
         }
 
+        fn handle_paste(&mut self, _text: &str) -> CommandResult {
+            self.handle_key(KeyCode::Null, KeyModifiers::NONE)
+        }
+
         fn handle_mouse(&mut self, _event: MouseEvent) -> CommandResult {
             self.log.borrow_mut().push(self.name);
             CommandResult::Handled
@@ -409,8 +442,9 @@ mod tests {
         }
     }
 
-    #[test]
-    fn key_dispatch_short_circuits_after_first_handler() {
+    #[test_case(&key() ; "a key")]
+    #[test_case(&paste() ; "pasted text")]
+    fn key_input_stops_at_the_first_sibling_that_claims_it(input: &Command) {
         let log = Rc::new(RefCell::new(Vec::new()));
         let mut root = Spy::new("root", &log);
         let mut a = Spy::new("a", &log);
@@ -420,12 +454,7 @@ mod tests {
         root.children = vec![a, b];
 
         let mut derived = Vec::new();
-        let handled = recursively_handle_command(
-            &mut derived,
-            &Command::Key(KeyCode::Char('x'), KeyModifiers::NONE),
-            InputMode::Normal,
-            &mut root,
-        );
+        let handled = recursively_handle_command(&mut derived, input, InputMode::Normal, &mut root);
 
         assert!(handled);
         assert_eq!(vec!["root", "a"], *log.borrow());
@@ -441,18 +470,14 @@ mod tests {
         root.children = vec![a];
 
         let mut derived = Vec::new();
-        recursively_handle_command(
-            &mut derived,
-            &Command::Key(KeyCode::Char('x'), KeyModifiers::NONE),
-            InputMode::Normal,
-            &mut root,
-        );
+        recursively_handle_command(&mut derived, &key(), InputMode::Normal, &mut root);
 
         assert_eq!(vec!["root"], *log.borrow());
     }
 
-    #[test]
-    fn a_key_skips_every_handler_that_does_not_take_keys_in_the_mode() {
+    #[test_case(&key() ; "a key")]
+    #[test_case(&paste() ; "pasted text")]
+    fn key_input_skips_every_handler_that_does_not_take_keys_in_the_mode(input: &Command) {
         let log = Rc::new(RefCell::new(Vec::new()));
         // The default `should_handle_key` takes keys in Normal mode only.
         let mut root = Spy::new("root", &log);
@@ -460,12 +485,7 @@ mod tests {
         root.children = vec![Spy::new("a", &log)];
 
         let mut derived = Vec::new();
-        let handled = recursively_handle_command(
-            &mut derived,
-            &Command::Key(KeyCode::Char('x'), KeyModifiers::NONE),
-            InputMode::Prompt,
-            &mut root,
-        );
+        let handled = recursively_handle_command(&mut derived, input, InputMode::Prompt, &mut root);
 
         assert!(!handled);
         assert!(log.borrow().is_empty());
@@ -495,24 +515,6 @@ mod tests {
     }
 
     #[test]
-    fn non_key_command_is_broadcast_to_all_handlers() {
-        let log = Rc::new(RefCell::new(Vec::new()));
-        let mut root = Spy::new("root", &log);
-        root.children = vec![Spy::new("a", &log), Spy::new("b", &log)];
-
-        let mut derived = Vec::new();
-        let handled = recursively_handle_command(
-            &mut derived,
-            &Command::SearchTick,
-            InputMode::Normal,
-            &mut root,
-        );
-
-        assert!(!handled);
-        assert_eq!(vec!["root", "a", "b"], *log.borrow());
-    }
-
-    #[test]
     fn a_non_key_command_reaches_later_siblings_even_after_one_claims_it() {
         let log = Rc::new(RefCell::new(Vec::new()));
         let mut root = Spy::new("root", &log);
@@ -532,24 +534,6 @@ mod tests {
         assert!(handled);
         assert_eq!(vec!["root", "a", "b"], *log.borrow());
         assert_eq!(vec![Command::ShowDirectory], derived);
-    }
-
-    #[test]
-    fn handled_with_pushes_derived_command() {
-        let log = Rc::new(RefCell::new(Vec::new()));
-        let mut root = Spy::new("root", &log);
-        root.derive_on = Some((Command::SearchTick, Command::Quit));
-
-        let mut derived = Vec::new();
-        let handled = recursively_handle_command(
-            &mut derived,
-            &Command::SearchTick,
-            InputMode::Normal,
-            &mut root,
-        );
-
-        assert!(handled);
-        assert_eq!(vec![Command::Quit], derived);
     }
 
     #[test]

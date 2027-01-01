@@ -202,18 +202,18 @@ mod tests {
         );
         view.area = ratatui::layout::Rect {
             x: 5,
-            y: 0,
+            y: 3,
             width,
             height: u16::try_from(positions.len()).expect("the fixture is a few rows"),
         };
         view.positions = positions;
     }
 
-    fn click(view: &mut BreadcrumbsView, x: u16) -> CommandResult {
+    fn click(view: &mut BreadcrumbsView, x: u16, y: u16) -> CommandResult {
         view.handle_mouse(MouseEvent {
             kind: MouseEventKind::Down(MouseButton::Left),
             column: view.area.x + x,
-            row: 0,
+            row: view.area.y + y,
             modifiers: KeyModifiers::NONE,
         })
     }
@@ -230,7 +230,7 @@ mod tests {
         lay_out(&mut v, 40);
 
         // The tag names no directory, so a click lands one breadcrumb earlier than its position.
-        let result = click(&mut v, x);
+        let result = click(&mut v, x, 0);
 
         let Ok(Command::Open(path)) = Command::try_from(result) else {
             panic!("expected the clicked breadcrumb to open");
@@ -239,12 +239,30 @@ mod tests {
     }
 
     #[test]
+    fn clicking_a_wrapped_row_opens_the_breadcrumb_on_that_row() {
+        Config::init_test();
+        let dir = crate::test_support::TempDir::new("breadcrumbs_wrapped");
+        let sub = dir.join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        let mut v = view(&sub, ListingMode::Normal);
+        // One breadcrumb per row: the root, then each component.
+        lay_out(&mut v, 1);
+
+        for (y, expected) in [(0, Path::new("/")), (v.area.height - 1, sub.as_path())] {
+            let Ok(Command::Open(path)) = Command::try_from(click(&mut v, 0, y)) else {
+                panic!("expected the breadcrumb on row {y} to open");
+            };
+            assert_eq!(expected, path.path);
+        }
+    }
+
+    #[test]
     fn clicking_the_tag_itself_opens_nothing() {
         Config::init_test();
         let mut v = view("/tmp", ListingMode::Search);
         lay_out(&mut v, 40);
 
-        assert_eq!(CommandResult::Handled, click(&mut v, 2));
+        assert_eq!(CommandResult::Handled, click(&mut v, 2, 0));
     }
 
     #[test]
@@ -256,16 +274,5 @@ mod tests {
 
         v.handle_command(&Command::StartSearch("q".into()));
         assert_eq!(v.display_breadcrumbs()[0], "[Search] ");
-    }
-
-    #[test]
-    fn bookmarks_after_search_shows_the_bookmarks_tag() {
-        Config::init_test();
-        let mut v = BreadcrumbsView::default();
-        v.handle_command(&Command::StartSearch("q".into()));
-        assert_eq!(v.display_breadcrumbs()[0], "[Search] ");
-
-        v.handle_command(&Command::Bookmarks { bookmarks: vec![] });
-        assert_eq!(v.display_breadcrumbs()[0], "[Bookmarks] ");
     }
 }

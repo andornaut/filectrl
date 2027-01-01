@@ -118,24 +118,6 @@ mod tests {
         test_support::TempDir,
     };
 
-    #[test]
-    fn the_dismiss_key_is_left_to_help_while_it_is_shown() {
-        let fixture = TempDir::new("handler");
-        let mut handlers = handlers(&fixture);
-        assert_eq!(
-            CommandResult::from(Command::SetClipboardEntry(None)),
-            handlers.handle_key(KeyCode::Esc, KeyModifiers::NONE)
-        );
-
-        handlers
-            .root
-            .handle_key(KeyCode::Char('?'), KeyModifiers::NONE);
-        assert_eq!(
-            CommandResult::NotHandled,
-            handlers.handle_key(KeyCode::Esc, KeyModifiers::NONE)
-        );
-    }
-
     #[test_case(KeyCode::Char('q') ; "the quit key")]
     #[test_case(KeyCode::Esc ; "the dismiss key")]
     fn a_closing_key_over_help_is_left_to_the_overlay(code: KeyCode) {
@@ -290,14 +272,19 @@ mod tests {
         assert!(!left(&mut handlers, &dir).1);
     }
 
-    #[test]
-    fn a_clean_paste_of_an_entry_from_elsewhere_consumes_it() {
+    #[test_case("cp", ClipboardEntry::Copy ; "a copy")]
+    #[test_case("mv", ClipboardEntry::Move ; "a cut")]
+    fn a_clean_paste_of_an_entry_from_elsewhere_consumes_it(
+        operation: &str,
+        entry: fn(Vec<PathInfo>) -> ClipboardEntry,
+    ) {
         let fixture = TempDir::new("handler");
         let mut handlers = handlers(&fixture);
         let (file, dest) = (fixture.file("file.txt", 1), fixture.directory());
-        let text = format!("mv {}", shell_words::quote(&file.path.to_string_lossy()));
+        let path = file.path.to_string_lossy();
+        let text = format!("{operation} {}", shell_words::quote(&path));
         handlers.handle_command(&Command::SetClipboardText(text));
-        let paste = ClipboardEntry::Move(vec![file]).into_paste(dest.clone());
+        let paste = entry(vec![file]).into_paste(dest.clone());
 
         assert_eq!(CommandResult::NotHandled, handlers.handle_command(&paste));
         handlers.handle_command(&Command::SetClipboardEntry(None));

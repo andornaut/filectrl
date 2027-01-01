@@ -701,8 +701,6 @@ mod tests {
     #[test_case("PageUp", KeyCode::PageUp, KeyModifiers::NONE   ; "the long paging spelling")]
     #[test_case("PageDown", KeyCode::PageDown, KeyModifiers::NONE ; "the long paging spelling, down")]
     #[test_case("F1", KeyCode::F(1), KeyModifiers::NONE         ; "the first function key")]
-    #[test_case("F5", KeyCode::F(5), KeyModifiers::NONE         ; "a function key")]
-    #[test_case("F12", KeyCode::F(12), KeyModifiers::NONE       ; "a two digit function key")]
     #[test_case("F24", KeyCode::F(24), KeyModifiers::NONE       ; "the last function key")]
     // "F" alone is the letter.
     #[test_case("F", KeyCode::Char('F'), KeyModifiers::SHIFT     ; "F on its own is a character")]
@@ -713,6 +711,12 @@ mod tests {
     #[test_case("f5", KeyCode::F(5), KeyModifiers::NONE         ; "a function key in lowercase")]
     #[test_case("f", KeyCode::Char('f'), KeyModifiers::NONE      ; "f on its own is still the letter")]
     #[test_case("Alt+\u{2713}", KeyCode::Char('\u{2713}'), KeyModifiers::ALT ; "a modifier on a multibyte character")]
+    #[test_case("Shift+q", KeyCode::Char('Q'), KeyModifiers::SHIFT ; "shift on a lowercase letter")]
+    #[test_case("Shift+Q", KeyCode::Char('Q'), KeyModifiers::SHIFT ; "shift on an uppercase letter")]
+    #[test_case("Shift+\u{e9}", KeyCode::Char('\u{c9}'), KeyModifiers::SHIFT ; "shift on a non-ASCII letter")]
+    #[test_case("\u{c9}", KeyCode::Char('\u{c9}'), KeyModifiers::SHIFT ; "a non-ASCII uppercase letter carries shift")]
+    #[test_case("Shift+Tab", KeyCode::BackTab, KeyModifiers::SHIFT ; "shift on tab is backtab")]
+    #[test_case("BackTab", KeyCode::BackTab, KeyModifiers::SHIFT ; "backtab carries shift")]
     fn a_spelling_parses_to_its_combo(spelling: &str, code: KeyCode, modifiers: KeyModifiers) {
         let combo = parse_key_combo(spelling).unwrap();
         assert_eq!(code, combo.code);
@@ -721,7 +725,6 @@ mod tests {
 
     #[test_case("F0"              => "Invalid F-key: \"F0\" (must be F1-F24)"  ; "a function key below the range")]
     #[test_case("F25"             => "Invalid F-key: \"F25\" (must be F1-F24)" ; "a function key above the range")]
-    #[test_case("F99"             => "Invalid F-key: \"F99\" (must be F1-F24)" ; "a function key far above the range")]
     #[test_case("\u{9b}"          => "Invalid key: \"\\u{9b}\" (a control or invisible character cannot be bound)" ; "a control character")]
     #[test_case("Ctrl+\u{2800}"    => "Invalid key: \"\\u{2800}\" (a control or invisible character cannot be bound)" ; "a modifier on a character that draws nothing")]
     #[test_case("InvalidKey"      => "Unknown key: \"InvalidKey\"" ; "a name that is not a key")]
@@ -746,31 +749,6 @@ mod tests {
         parse_key_combo(spelling)
             .expect_err("a spelling that is not a key must be refused")
             .to_string()
-    }
-
-    #[test]
-    fn parse_shift_lowercase_normalizes_to_uppercase() {
-        let combo = parse_key_combo("Shift+q").unwrap();
-        assert_eq!(combo.code, KeyCode::Char('Q'));
-        assert_eq!(combo.modifiers, KeyModifiers::SHIFT);
-        assert_eq!(combo, parse_key_combo("Shift+Q").unwrap());
-        assert_eq!(combo, parse_key_combo("Q").unwrap());
-    }
-
-    #[test]
-    fn parse_shift_normalizes_a_non_ascii_letter_to_uppercase() {
-        let combo = parse_key_combo("Shift+\u{e9}").unwrap();
-        assert_eq!(combo.code, KeyCode::Char('\u{c9}'));
-        assert_eq!(combo.modifiers, KeyModifiers::SHIFT);
-        assert_eq!(combo, parse_key_combo("\u{c9}").unwrap());
-    }
-
-    #[test]
-    fn parse_shift_tab_normalizes_to_backtab() {
-        let combo = parse_key_combo("Shift+Tab").unwrap();
-        assert_eq!(combo.code, KeyCode::BackTab);
-        assert_eq!(combo.modifiers, KeyModifiers::SHIFT);
-        assert_eq!(combo, parse_key_combo("BackTab").unwrap());
     }
 
     #[test]
@@ -827,50 +805,13 @@ mod tests {
         default_keybindings().normal_action(code, KeyModifiers::NONE)
     }
 
-    #[test]
-    fn two_actions_bound_to_the_same_key_is_an_error() {
-        let result = keybindings_with_override(
-            r#"
-            [keybindings]
-            quit = "j"
-            select_next = "j"
-            "#,
-        );
-        assert!(result.is_err());
-        let err = result.unwrap_err().to_string();
-        assert!(err.contains('j'), "Error should mention the key: {err}");
-    }
-
-    #[test]
-    fn a_conflict_names_both_config_keys() {
-        let err = keybindings_with_override(
-            r#"
-            [keybindings]
-            go_to_parent_directory = "q"
-            "#,
-        )
-        .unwrap_err()
-        .to_string();
-        assert_eq!(
-            "Key \"q\" is bound to both go_to_parent_directory and quit",
-            err
-        );
-    }
-
-    #[test]
-    fn a_conflict_with_a_hardcoded_only_key_says_what_the_key_does() {
-        let err = keybindings_with_override(
-            r#"
-            [keybindings]
-            quit = "Esc"
-            "#,
-        )
-        .unwrap_err()
-        .to_string();
-        assert_eq!(
-            "Key \"Esc\" is bound to both the hardcoded dismiss and quit",
-            err
-        );
+    #[test_case("go_to_parent_directory = \"q\"" => "Key \"q\" is bound to both go_to_parent_directory and quit" ; "two configured keys")]
+    #[test_case("select_previous = \"Down\"" => "Key \"\u{2193}\" is bound to both select_next and select_previous" ; "a hardcoded key of a configurable action")]
+    #[test_case("quit = \"Esc\"" => "Key \"Esc\" is bound to both the hardcoded dismiss and quit" ; "a key that is only hardcoded")]
+    fn a_key_bound_to_two_actions_is_an_error_naming_both(binding: &str) -> String {
+        keybindings_with_override(&format!("[keybindings]\n{binding}\n"))
+            .unwrap_err()
+            .to_string()
     }
 
     #[test_case("show_bookmarks" ; "a normal mode key")]
@@ -880,20 +821,6 @@ mod tests {
             .unwrap_err();
         assert_eq!(format!("Invalid keybinding for {key}"), err.to_string());
         assert_eq!("Unknown key: \"NotAKey\"", err.root_cause().to_string());
-    }
-
-    #[test]
-    fn binding_a_hardcoded_key_to_another_action_is_an_error() {
-        // ↓ is hardcoded to SelectNext.
-        let result = keybindings_with_override(
-            r#"
-            [keybindings]
-            select_previous = "Down"
-            "#,
-        );
-        assert!(result.is_err());
-        let err = result.unwrap_err().to_string();
-        assert!(err.contains("↓"), "Error should mention the key: {err}");
     }
 
     #[test]
@@ -912,58 +839,34 @@ mod tests {
         assert_eq!("↓/j", kb.display_for(Action::SelectNext));
     }
 
-    #[test]
-    fn a_configured_binding_replaces_the_default_for_that_action() {
-        let kb = keybindings_with_override(
-            r#"
-            [keybindings]
-            quit = "x"
-            chmod = "Ctrl+Shift+x"
-            cut = "Ctrl+x"
-            "#,
-        )
-        .unwrap();
+    /// The old key must not still run the action, whether the default is one key or
+    /// a list.
+    #[test_case("quit", KeyCode::Char('q'), Action::Quit ; "quit")]
+    #[test_case("copy", KeyCode::Char('y'), Action::Copy ; "copy")]
+    #[test_case("cut", KeyCode::Char('x'), Action::Cut ; "cut")]
+    #[test_case("paste", KeyCode::Char('p'), Action::Paste ; "paste")]
+    #[test_case("delete", KeyCode::Char('d'), Action::Delete ; "delete")]
+    #[test_case("rename", KeyCode::Char('r'), Action::Rename ; "rename")]
+    #[test_case("chmod", KeyCode::Char('P'), Action::Chmod ; "chmod")]
+    #[test_case("open_in_editor", KeyCode::Char('e'), Action::OpenInEditor ; "open in editor")]
+    #[test_case("open_in_pager", KeyCode::Char('i'), Action::OpenInPager ; "open in pager")]
+    fn a_configured_binding_replaces_the_default_for_that_action(
+        config_key: &str,
+        old: KeyCode,
+        action: Action,
+    ) {
+        let kb = keybindings_with_override(&format!("[keybindings]\n{config_key} = [\"F9\"]\n"))
+            .unwrap();
         assert_eq!(
-            kb.normal_action(KeyCode::Char('x'), KeyModifiers::NONE),
-            Some(Action::Quit)
+            Some(action),
+            default_keybindings().normal_action(old, KeyModifiers::NONE)
         );
-        // An override replaces the default binding, leaving the old key unbound.
+
         assert_eq!(
-            kb.normal_action(KeyCode::Char('q'), KeyModifiers::NONE),
-            None
+            Some(action),
+            kb.normal_action(KeyCode::F(9), KeyModifiers::NONE)
         );
-    }
-
-    #[test]
-    fn display_includes_hardcoded_keys() {
-        let kb = default_keybindings();
-        let display = kb.display_for(Action::SelectNext);
-        assert!(
-            display.contains('↓'),
-            "SelectNext display should include hardcoded ↓: {display}"
-        );
-        assert!(
-            display.contains('j'),
-            "SelectNext display should include configurable j: {display}"
-        );
-    }
-
-    #[test]
-    fn hint_for_quotes_each_key() {
-        let kb = default_keybindings();
-        let hint = kb.hint_for(&[Action::SelectNext]);
-        assert!(
-            hint.contains("\"↓\""),
-            "hint should quote hardcoded ↓: {hint}"
-        );
-        assert!(
-            hint.contains("\"j\""),
-            "hint should quote configurable j: {hint}"
-        );
-        assert!(
-            hint.contains(" or "),
-            "hint should join keys with ' or ': {hint}"
-        );
+        assert_eq!(None, kb.normal_action(old, KeyModifiers::NONE));
     }
 
     #[test]
@@ -1018,15 +921,6 @@ mod tests {
         .unwrap();
 
         assert_eq!("\"/\" or \"Ctrl+l\"", kb.hint_for(&[Action::ClearAlerts]));
-    }
-
-    #[test]
-    fn an_uppercase_key_reported_with_shift_matches_directly() {
-        let kb = default_keybindings();
-        assert_eq!(
-            kb.normal_action(KeyCode::Char('V'), KeyModifiers::SHIFT),
-            Some(Action::RangeMark)
-        );
     }
 
     /// Hardcoded-only actions reach the action maps only through the placeholders

@@ -239,14 +239,6 @@ mod tests {
     }
 
     #[test]
-    fn a_short_alert_keeps_its_lines() {
-        let mut v = view();
-        v.add_alert(AlertKind::Info, "short".into());
-
-        assert_eq!(1, v.alerts(40).len());
-    }
-
-    #[test]
     fn add_alert_caps_at_max_and_drops_the_oldest() {
         let mut v = view();
         for i in 0..(MAX_NUMBER_ALERTS + 2) {
@@ -311,6 +303,16 @@ mod tests {
         assert!(v.alerts.is_empty());
     }
 
+    #[test]
+    fn the_clear_key_clears_the_alerts() {
+        let mut v = view();
+        v.add_alert(AlertKind::Error, "boom".into());
+
+        v.handle_key(KeyCode::Char('l'), KeyModifiers::CONTROL);
+
+        assert!(v.alerts.is_empty());
+    }
+
     /// A claimed key clears what was on screen before it, but not what it raised, and never an
     /// error.
     #[test]
@@ -349,13 +351,5 @@ mod tests {
         v.expire_before(mark);
 
         assert_eq!(1, v.alerts.len());
-    }
-
-    #[test]
-    fn clear_alerts_empties_the_queue() {
-        let mut v = view();
-        v.add_alert(AlertKind::Error, "boom".into());
-        v.clear_alerts();
-        assert!(v.alerts.is_empty());
     }
 }

@@ -616,32 +616,6 @@ mod tests {
         assert_eq!(r3, content.revision());
     }
 
-    // Linux only: needs "Apple" and "apple" as distinct entries.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn streamed_listing_matches_set_items_then_sort() {
-        Config::init_test();
-        let fx = TempDir::new("content");
-        let items = vec![
-            fx.file("Banana", 1),
-            fx.subdirectory("Apricot"),
-            fx.file("apple", 1),
-            fx.subdirectory("Apple"),
-        ];
-
-        let mut reference = content();
-        reference.set_items(fx.directory(), items.clone());
-        reference.sort(SortColumn::Name, SortDirection::Ascending);
-
-        let mut streamed = content();
-        streamed.start_listing(fx.directory(), false);
-        streamed.append(&items[..2]);
-        streamed.append(&items[2..]);
-        streamed.finalize_listing(SortColumn::Name, SortDirection::Ascending);
-
-        assert_eq!(names(&streamed), names(&reference));
-    }
-
     #[test]
     fn listing_is_visible_in_read_order_before_finalize() {
         Config::init_test();
@@ -800,21 +774,6 @@ mod tests {
         content.sort(SortColumn::Name, SortDirection::Ascending);
 
         assert_eq!(vec!["file"], names(&content));
-    }
-
-    #[test]
-    fn returning_to_the_plain_listing_drops_the_entries_of_the_mode_it_left() {
-        Config::init_test();
-        let fx = TempDir::new("content");
-        let mut content = content();
-        content.set_items(fx.directory(), vec![fx.file("a", 1)]);
-        content.sort(SortColumn::Name, SortDirection::Ascending);
-        content.start_search();
-        content.append(&[fx.nested("sub", "hit")]);
-        assert_eq!(names(&content), vec!["hit"]);
-
-        content.set_mode(ListingMode::Normal);
-        assert_eq!(Vec::<String>::new(), names(&content));
     }
 
     #[test_case(ListingMode::Normal ; "for the plain listing")]

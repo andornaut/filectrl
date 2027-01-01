@@ -157,10 +157,7 @@ mod tests {
     use test_case::test_case;
 
     use super::{
-        super::{
-            TaskCommand,
-            test_support::{copy_task, run_to_end},
-        },
+        super::{TaskCommand, test_support::run_to_end},
         *,
     };
     use crate::{
@@ -169,45 +166,9 @@ mod tests {
         test_support::TempDir,
     };
 
-    #[test]
-    fn remove_path_deletes_directory_tree() {
-        let fx = TempDir::new("tasks");
-        let root = fx.join("doomed");
-        std::fs::create_dir_all(root.join("sub")).unwrap();
-        std::fs::write(root.join("sub").join("f.txt"), b"x").unwrap();
-        let (tx, _rx) = std::sync::mpsc::channel();
-        let (active, _, _) = ActiveTask::new(
-            tx,
-            TaskKind::Delete {
-                path: String::new(),
-            },
-            1,
-        );
-
-        let (active, errors) = remove_path(&root, true, active, Removal::Delete).unwrap();
-        active.done();
-        assert!(errors.is_empty(), "{errors:?}");
-        assert!(!root.exists());
-    }
-
-    #[test]
-    fn dir_total_entries_counts_the_root_and_every_descendant() {
-        let fx = TempDir::new("tasks");
-        let root = fx.join("tree");
-        std::fs::create_dir_all(root.join("sub")).unwrap();
-        std::fs::write(root.join("a.txt"), b"x").unwrap();
-        std::fs::write(root.join("sub").join("b.txt"), b"x").unwrap();
-        let (tx, _rx) = std::sync::mpsc::channel();
-        let active = copy_task(tx);
-
-        // root, a.txt, sub, sub/b.txt
-        assert_eq!(Some(4), dir_total_entries(&active, &root));
-        active.done();
-    }
-
     #[test_case(false ; "a file")]
     #[test_case(true  ; "a symlink to a directory")]
-    fn remove_path_unlinks_a_single_entry_without_following_it(is_symlink: bool) {
+    fn a_delete_unlinks_a_single_entry_without_following_it(is_symlink: bool) {
         let fx = TempDir::new("tasks_delete_single");
         let outside = fx.join("outside");
         fs::create_dir(&outside).unwrap();
@@ -218,19 +179,13 @@ mod tests {
         } else {
             fs::write(&entry, b"x").unwrap();
         }
-        let (tx, _rx) = mpsc::channel();
-        let (active, _, _) = ActiveTask::new(
-            tx,
-            TaskKind::Delete {
-                path: String::new(),
-            },
-            1,
-        );
 
-        let (active, errors) = remove_path(&entry, false, active, Removal::Delete).unwrap();
-        active.done();
-        assert!(errors.is_empty(), "{errors:?}");
+        let task = run_to_end(TaskCommand::Delete(
+            PathInfo::try_from(entry.as_path()).unwrap(),
+        ))
+        .expect("the delete should start");
 
+        assert_eq!(None, task.error_message());
         assert!(entry.symlink_metadata().is_err());
         assert_eq!(
             b"keep".to_vec(),

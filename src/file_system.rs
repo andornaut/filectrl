@@ -1540,6 +1540,50 @@ mod tests {
         drop(rx);
     }
 
+    /// The load ending is what clears the table's loading state.
+    #[test]
+    fn bookmarks_that_cannot_be_read_leave_the_directory_load_running() {
+        let bookmarks = TempDir::new("fs_bookmarks_unreadable");
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        // A file where the directory should be fails for root too.
+        file_system.bookmarks_dir = bookmarks.file("file", 1).path;
+        let load_token = CancellationToken::new();
+        file_system.current_load = Some((1, load_token.clone()));
+
+        let commands = file_system
+            .handle_command(&Command::GetBookmarks)
+            .into_commands();
+
+        assert!(
+            matches!(commands.as_slice(), [Command::AlertError(_)]),
+            "{commands:?}"
+        );
+        assert!(!load_token.is_cancelled());
+        assert!(file_system.current_load.is_some());
+    }
+
+    #[test]
+    fn a_refresh_after_navigating_from_the_bookmarks_reads_the_directory() {
+        let bookmarks = TempDir::new("fs_bookmarks_left");
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        let root = TempDir::new("fs_bookmarks_target");
+        file_system.handle_command(&Command::GetBookmarks);
+        file_system.handle_command(&Command::Open(root.directory()));
+        file_system.cancel_current_load();
+
+        let commands = file_system
+            .handle_command(&Command::RefreshDirectory)
+            .into_commands();
+
+        assert!(
+            matches!(commands.as_slice(), [Command::RefreshedDirectory { .. }]),
+            "{commands:?}"
+        );
+        file_system.cancel_current_load();
+    }
+
     #[test]
     fn a_refresh_after_a_search_rereads_its_results_without_listing_the_directory() {
         let bookmarks = TempDir::reserved("fs_bookmarks");
@@ -1672,7 +1716,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_current_searchs_batches_are_recorded() {
+    fn only_the_current_searchs_results_are_recorded() {
         let bookmarks = TempDir::reserved("fs_bookmarks");
         let (tx, _rx) = std::sync::mpsc::channel();
         let mut file_system = test_file_system(&bookmarks, tx);
@@ -1688,6 +1732,10 @@ mod tests {
         file_system.handle_command(&Command::ListingBatch {
             items: vec![hit.clone()],
             generation: 3,
+        });
+        file_system.handle_command(&Command::SearchResultsRefreshed {
+            items: Vec::new(),
+            generation: 2,
         });
 
         assert_eq!(vec![hit.path], file_system.search_results);
@@ -2049,6 +2097,55 @@ mod tests {
     }
 
     #[test]
+    fn one_keypress_cancels_a_whole_paste() {
+        let bookmarks = TempDir::reserved("fs_bookmarks");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        let fx = CopyFixture::new("fs_cancel_paste_batch");
+        let gate = tasks::hold_worker();
+
+        file_system.handle_command(&Command::Move {
+            srcs: vec![fx.src.clone(), fx.other.clone()],
+            dest: fx.dest.clone(),
+        });
+        file_system.handle_command(&Command::CancelTask);
+        drop(gate);
+
+        for source in [&fx.src, &fx.other] {
+            let task = tasks::await_end(&rx);
+            assert!(task.is_cancelled(), "{task:?}");
+            assert!(source.path.exists(), "{source:?} was moved");
+        }
+    }
+
+    /// A parent replaced by a file fails the re-stat for a reason other than a missing entry.
+    #[test]
+    fn a_delete_that_cannot_start_is_reported_and_the_rest_are_deleted() {
+        let bookmarks = TempDir::reserved("fs_bookmarks");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        let root = TempDir::new("fs_delete_unstartable");
+        let unreachable = root.nested("parent", "a");
+        let doomed = root.file("doomed", 1);
+        fs::rename(root.join("parent"), root.join("moved")).unwrap();
+        fs::write(root.join("parent"), b"file").unwrap();
+
+        let commands = file_system
+            .handle_command(&Command::Delete(vec![unreachable.clone(), doomed.clone()]))
+            .into_commands();
+
+        assert_eq!(
+            vec![Command::AlertError(format!(
+                "Failed to delete {}: Not a directory (os error 20)",
+                compact(&unreachable.path)
+            ))],
+            commands
+        );
+        assert_eq!(None, tasks::await_end(&rx).error_message());
+        assert!(!doomed.path.exists());
+    }
+
+    #[test]
     fn a_task_past_the_point_of_cancelling_stays_and_says_so() {
         let bookmarks = TempDir::reserved("fs_bookmarks");
         let (tx, _rx) = std::sync::mpsc::channel();
@@ -2236,6 +2333,117 @@ mod tests {
     }
 
     #[test]
+    fn going_to_the_previous_directory_toggles_between_two() {
+        let bookmarks = TempDir::reserved("fs_bookmarks");
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        let root = TempDir::new("fs_go_to_previous");
+        let (first, second) = (root.subdirectory("first"), root.subdirectory("second"));
+        file_system.cd(first.clone(), true);
+        file_system.cd(second.clone(), true);
+
+        for expected in [first, second] {
+            file_system.handle_command(&Command::GoToPreviousDirectory);
+            assert_eq!(&expected, file_system.current_directory());
+        }
+        file_system.cancel_current_load();
+    }
+
+    /// A regular file passes the stat and fails the listing.
+    #[test]
+    fn starting_in_a_directory_that_cannot_be_listed_falls_back_to_home() {
+        let bookmarks = TempDir::reserved("fs_bookmarks");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        let root = TempDir::new("fs_start_unlistable");
+        let file = root.file("file", 1);
+
+        let started = file_system.run_once(Some(file.path.clone()));
+
+        assert_eq!(
+            Ok(Command::AlertError(format!(
+                "Failed to change to directory {}: Not a directory (os error 20)",
+                compact(&file.path)
+            ))),
+            rx.try_recv()
+        );
+        // Without a readable home there is nothing to fall back to.
+        match home_directory() {
+            Ok(home) => assert_eq!(Some(&home), file_system.directory.as_ref()),
+            Err(_) => assert!(started.is_err()),
+        }
+        file_system.cancel_current_load();
+    }
+
+    /// Each template exits with its own code, which the alert reports.
+    #[test]
+    fn each_open_command_runs_its_own_opener() {
+        let bookmarks = TempDir::reserved("fs_bookmarks");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        file_system.open_directory_template = "exit 3".to_string();
+        file_system.open_file_template = "exit 4".to_string();
+        file_system.open_filectrl_window_template = "exit 5".to_string();
+        let root = TempDir::new("fs_openers");
+        let file = root.file("file", 1);
+        file_system.directory = Some(root.directory());
+        // `open` resolves the path it runs on.
+        let opened = file.path.canonicalize().unwrap();
+
+        for (command, setting, path, code) in [
+            (
+                Command::OpenCurrentDirectory,
+                "open_directory",
+                root.path(),
+                3,
+            ),
+            (Command::Open(file), "open_file", opened.as_path(), 4),
+            (
+                Command::OpenNewWindow,
+                "open_filectrl_window",
+                root.path(),
+                5,
+            ),
+        ] {
+            file_system.handle_command(&command);
+            assert_eq!(
+                Ok(Command::AlertError(format!(
+                    "Failed to run openers.{setting} on {}: exit code {code}",
+                    compact(path)
+                ))),
+                rx.recv_timeout(Duration::from_secs(5))
+            );
+        }
+    }
+
+    #[test]
+    fn a_rename_and_a_new_directory_refresh_the_listing() {
+        let bookmarks = TempDir::reserved("fs_bookmarks");
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        let root = TempDir::new("fs_change_refreshes");
+        let path = root.file("a", 1);
+        file_system.directory = Some(root.directory());
+
+        for command in [
+            Command::Rename {
+                path,
+                name: "b".to_string(),
+            },
+            Command::CreateDirectory("c".to_string()),
+        ] {
+            let commands = file_system.handle_command(&command).into_commands();
+            assert!(
+                matches!(commands.as_slice(), [Command::RefreshedDirectory { .. }]),
+                "{command:?}: {commands:?}"
+            );
+            file_system.cancel_current_load();
+        }
+        assert!(root.join("b").is_file());
+        assert!(root.join("c").is_dir());
+    }
+
+    #[test]
     fn opening_a_directory_navigates_into_it() {
         let bookmarks = TempDir::reserved("fs_bookmarks");
         let (tx, _rx) = std::sync::mpsc::channel();
@@ -2254,6 +2462,26 @@ mod tests {
         };
         assert_eq!(root.join("sub").canonicalize().unwrap(), directory.path);
         file_system.cancel_current_load();
+    }
+
+    #[test]
+    fn opening_a_broken_symlink_names_it() {
+        let bookmarks = TempDir::reserved("fs_bookmarks");
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let mut file_system = test_file_system(&bookmarks, tx);
+        let root = TempDir::new("fs_open_broken");
+        let link = root.join("link");
+        std::os::unix::fs::symlink("missing", &link).unwrap();
+
+        let result = file_system.handle_command(&Command::Open(PathInfo::try_from(&link).unwrap()));
+
+        assert_eq!(
+            CommandResult::from(Command::AlertError(format!(
+                "Failed to open {}: No such file or directory (os error 2)",
+                compact(&link)
+            ))),
+            result
+        );
     }
 
     #[test]

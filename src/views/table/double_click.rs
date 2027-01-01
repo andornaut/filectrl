@@ -46,17 +46,8 @@ mod tests {
         info
     }
 
-    /// Every case here is inside the window; the elapsed-time branch is not
-    /// covered.
     fn clicker() -> DoubleClick {
         DoubleClick::new(300)
-    }
-
-    #[test]
-    fn a_second_click_on_the_same_entry_is_a_double_click() {
-        let mut clicks = clicker();
-        assert!(!clicks.click_and_is_double_click(&path("a")));
-        assert!(clicks.click_and_is_double_click(&path("a")));
     }
 
     #[test]
@@ -66,6 +57,17 @@ mod tests {
 
         assert!(!clicks.click_and_is_double_click(&path("b")));
         assert!(!clicks.click_and_is_double_click(&path("a")));
+    }
+
+    #[test]
+    fn a_second_click_after_the_interval_starts_over() {
+        let mut clicks = clicker();
+        clicks.click_and_is_double_click(&path("a"));
+        clicks.start = Instant::now().checked_sub(Duration::from_secs(1));
+        assert!(clicks.start.is_some());
+
+        assert!(!clicks.click_and_is_double_click(&path("a")));
+        assert!(clicks.click_and_is_double_click(&path("a")));
     }
 
     #[test]

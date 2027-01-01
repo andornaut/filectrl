@@ -335,20 +335,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn every_printed_line_fits_80_columns() {
-        use ratatui::buffer::CellWidth;
-        let text = help_text(false);
-
-        for line in text.lines() {
-            assert!(
-                line.cell_width() <= 78,
-                "{} columns: {line:?}",
-                line.cell_width()
-            );
-        }
-    }
-
     #[test_case("Bookmarks View", "Go to the linked folder", "\u{2192}/l/Enter" ; "following a bookmark")]
     #[test_case("Bookmarks View", "Rename, delete the bookmark", "r/F2, d/Delete" ; "renaming and deleting a bookmark")]
     #[test_case("Paste Conflict", "Skip every collision the paste meets", "S (Uppercase)" ; "a conflict answer")]

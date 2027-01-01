@@ -487,18 +487,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn rename_no_replace_moves_to_new_destination() {
-        let fx = TempDir::new("tasks");
-        let src = fx.join("a.txt");
-        std::fs::write(&src, b"x").unwrap();
-        let dst = fx.join("b.txt");
-
-        rename_no_replace(&src, &dst).unwrap();
-        assert!(!src.exists());
-        assert_eq!(b"x".to_vec(), std::fs::read(&dst).unwrap());
-    }
-
     /// Only the kernel's refusal carries an errno.
     #[test]
     fn a_rename_onto_a_taken_name_is_refused_as_already_exists() {

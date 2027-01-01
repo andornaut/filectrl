@@ -189,13 +189,6 @@ mod tests {
         clicked_index(&positions[0], x, true)
     }
 
-    #[test_case(&[], 80 => 0 ; "empty input yields no rows")]
-    #[test_case(&["", "home", "user"], 80 => 1 ; "all fit in one row")]
-    #[test_case(&["", "home", "user"], 1 => 3 ; "each entry on its own row when width=1")]
-    fn row_count(parts: &[&str], width: u16) -> usize {
-        run_spans(parts, width).0.len()
-    }
-
     #[test_case(
         &[""], 80
         => vec![vec![SEP.to_string()]]

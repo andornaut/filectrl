@@ -333,8 +333,10 @@ mod tests {
 
     use super::*;
     use crate::{
+        app::clipboard::ClipboardEntry,
         command::{ConflictChoice, PromptAction},
         file_system::path_info::PathInfo,
+        test_support::TempDir,
     };
 
     fn view() -> RootView {
@@ -358,13 +360,40 @@ mod tests {
         taken
     }
 
-    fn render(root: &mut RootView, width: u16, height: u16) {
+    /// Draws `root` and returns what the screen shows.
+    fn render(root: &mut RootView, width: u16, height: u16) -> String {
         use ratatui::{Terminal, backend::TestBackend};
 
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
         terminal
             .draw(|frame| root.render(Config::global().theme(), frame.area(), frame))
             .unwrap();
+        terminal.backend().to_string()
+    }
+
+    /// Sends `command` to the root and every view it visits, as the app does.
+    fn broadcast(root: &mut RootView, command: &Command) {
+        root.handle_command(command);
+        root.visit_command_handlers(&mut |handler| {
+            handler.handle_command(command);
+        });
+    }
+
+    /// Lists `dir` with `entry.txt` as its one entry.
+    fn list_one_entry(root: &mut RootView, dir: &TempDir) {
+        for command in [
+            Command::NavigatedDirectory {
+                directory: dir.directory(),
+                generation: 1,
+            },
+            Command::ListingBatch {
+                items: vec![dir.file("entry.txt", 1)],
+                generation: 1,
+            },
+            Command::DirectoryListingComplete { generation: 1 },
+        ] {
+            broadcast(root, &command);
+        }
     }
 
     #[test_case(true ; "under help")]
@@ -428,20 +457,61 @@ mod tests {
         assert!(!root.table.scrollbar_mut().is_dragging());
     }
 
-    #[test]
-    fn commands_reach_hidden_views_while_help_is_visible() {
-        let mut root = view();
-        root.is_help_visible = true;
+    #[test_case(false ; "help")]
+    #[test_case(true ; "the open with picker")]
+    fn commands_reach_every_view_an_overlay_covers(open_with: bool) {
+        let dir = TempDir::new("root_covered");
+        let mut root = if open_with {
+            showing_open_with()
+        } else {
+            view()
+        };
+        root.is_help_visible = !open_with;
 
-        let mut handled = false;
-        root.visit_command_handlers(&mut |handler| {
-            if handler.handle_command(&Command::AlertError("boom".into()))
-                != CommandResult::NotHandled
-            {
-                handled = true;
-            }
-        });
-        assert!(handled);
+        list_one_entry(&mut root, &dir);
+        broadcast(&mut root, &Command::AlertError("boom".into()));
+        broadcast(&mut root, &Command::FilterEdited("entry".into()));
+        broadcast(
+            &mut root,
+            &Command::OpenPrompt(PromptAction::Search("query".into())),
+        );
+        root.is_help_visible = false;
+        root.open_with.hide();
+        let screen = render(&mut root, 80, 24);
+
+        let directory = dir.directory().display_name;
+        for (covered, shown) in [
+            ("alerts", "boom"),
+            ("breadcrumbs", directory.as_str()),
+            ("table", "entry.txt"),
+            ("notices", "[Filtered] entry"),
+            ("prompt", " Search query"),
+            ("status", "# Items:1"),
+        ] {
+            assert!(screen.contains(shown), "{covered}:\n{screen}");
+        }
+    }
+
+    #[test]
+    fn the_delete_prompt_names_the_entry_it_deletes() {
+        let dir = TempDir::new("root_delete_name");
+        let mut root = view();
+        list_one_entry(&mut root, &dir);
+
+        let commands: Vec<Command> = press(
+            &mut root,
+            InputMode::Normal,
+            KeyCode::Char('d'),
+            KeyModifiers::NONE,
+        )
+        .into_iter()
+        .flat_map(CommandResult::into_commands)
+        .collect();
+        assert_eq!(vec![Command::OpenPrompt(PromptAction::Delete(1))], commands);
+        broadcast(&mut root, &commands[0]);
+
+        let screen = render(&mut root, 80, 24);
+        assert!(screen.contains("Delete \"entry.txt\"? (y/n)"), "{screen}");
     }
 
     /// Every prompt is opened by a command that sets Prompt mode and resolved by one that restores
@@ -476,7 +546,20 @@ mod tests {
     #[test_case(&Command::Open(PathInfo::try_from("/tmp").unwrap()) ; "a breadcrumb click")]
     #[test_case(&Command::ClearMarks ; "a click on the marks notice")]
     #[test_case(&Command::ShowDirectory ; "a click on the search notice")]
-    fn closing_an_open_prompt_from_underneath_announces_it(command: &Command) {
+    #[test_case(&Command::AddBookmark {
+        directory: PathInfo::try_from("/tmp").unwrap(),
+        name: "tmp".into(),
+    } ; "submitting a bookmark")]
+    #[test_case(&Command::Chmod { paths: vec![], mode: "644".into() } ; "submitting a mode")]
+    #[test_case(&Command::ConfirmDelete ; "confirming a delete")]
+    #[test_case(&Command::CreateDirectory("new".into()) ; "submitting a new directory")]
+    #[test_case(&Command::FilterChanged("f".into()) ; "submitting a filter")]
+    #[test_case(&Command::Rename {
+        path: PathInfo::try_from("/tmp").unwrap(),
+        name: "new".into(),
+    } ; "submitting a rename")]
+    #[test_case(&Command::StartSearch("q".into()) ; "submitting a search")]
+    fn a_command_that_ends_an_open_prompt_closes_and_announces_it(command: &Command) {
         let mut root = view();
         root.mode = InputMode::Prompt;
 
@@ -557,24 +640,11 @@ mod tests {
 
     fn showing_open_with() -> RootView {
         let mut root = view();
-        root.open_with.show(&PathInfo::try_from("/tmp").unwrap());
+        root.handle_command(&Command::OpenWithPrompt(
+            PathInfo::try_from("/tmp").unwrap(),
+        ));
         assert!(root.open_with.is_visible());
         root
-    }
-
-    #[test]
-    fn commands_reach_hidden_views_while_open_with_is_visible() {
-        let mut root = showing_open_with();
-
-        let mut handled = false;
-        root.visit_command_handlers(&mut |handler| {
-            if handler.handle_command(&Command::AlertError("boom".into()))
-                != CommandResult::NotHandled
-            {
-                handled = true;
-            }
-        });
-        assert!(handled);
     }
 
     #[test]
@@ -614,16 +684,19 @@ mod tests {
     }
 
     #[test]
-    fn the_dismiss_key_closes_help() {
+    fn help_reopens_at_the_top() {
+        const FIRST_LINE: &str = "Normal Mode";
         let mut root = view();
-        root.is_help_visible = true;
+        let help_key = (KeyCode::Char('?'), KeyModifiers::NONE);
 
-        assert_eq!(
-            CommandResult::Handled,
-            root.handle_key(KeyCode::Esc, KeyModifiers::NONE)
-        );
+        root.handle_key(help_key.0, help_key.1);
+        assert!(render(&mut root, 80, 10).contains(FIRST_LINE));
+        root.help.handle_key(KeyCode::End, KeyModifiers::NONE);
+        assert!(!render(&mut root, 80, 10).contains(FIRST_LINE));
 
-        assert!(!root.is_help_visible);
+        root.handle_key(help_key.0, help_key.1);
+        root.handle_key(help_key.0, help_key.1);
+        assert!(render(&mut root, 80, 10).contains(FIRST_LINE));
     }
 
     #[test]
@@ -660,6 +733,14 @@ mod tests {
 
     #[test_case(PromptAction::Delete(1) => false ; "a delete confirmation")]
     #[test_case(PromptAction::ConfirmQuit(2) => false ; "a quit confirmation")]
+    #[test_case(PromptAction::Conflict {
+        name: "a.txt".to_string(),
+        can_overwrite: true,
+    } => false ; "a conflict question")]
+    #[test_case(PromptAction::ConfirmPaste {
+        entry: ClipboardEntry::Move(vec![]),
+        dest: PathInfo::try_from("/tmp").unwrap(),
+    } => false ; "a paste confirmation")]
     #[test_case(PromptAction::CreateDirectory => true ; "a prompt that takes text")]
     fn the_table_takes_the_wheel_under(action: PromptAction) -> bool {
         let mut root = view();

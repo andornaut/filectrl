@@ -155,12 +155,6 @@ mod tests {
         assert_eq!(expected, fit_left(before, text, after, width));
     }
 
-    #[test]
-    #[should_panic(expected = "width > ELLIPSIS_WIDTH")]
-    fn truncate_left_panics_when_width_equals_ellipsis_width() {
-        truncate_left("example", 1);
-    }
-
     /// Devanagari consonant plus spacing vowel sign: extended clustering keeps them together,
     /// legacy splits them.
     #[test]

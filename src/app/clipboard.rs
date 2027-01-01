@@ -408,14 +408,6 @@ mod tests {
             .to_string()
     }
 
-    #[test]
-    fn parse_clipboard_text_parses_valid_entry() {
-        let path = std::env::temp_dir();
-        let text = format!("cp {}", shell_words::quote(&path.to_string_lossy()));
-        let entry = parse_clipboard_text(&text).unwrap().unwrap();
-        assert!(matches!(entry, ClipboardEntry::Copy(_)));
-    }
-
     #[test_case("cp", "/")]
     #[test_case("mv", "///")]
     fn a_trailing_slash_is_refused_only_on_a_symlink(operation: &str, suffix: &str) {
@@ -549,14 +541,5 @@ mod tests {
         clipboard.set_text("a name");
         clipboard.clear().unwrap();
         assert_eq!(Some("a name".to_string()), clipboard.get_text());
-    }
-
-    #[test]
-    fn clearing_removes_an_entry() {
-        let mut clipboard = Clipboard::disabled();
-        let entry = ClipboardEntry::Copy(vec![PathInfo::try_from("/").unwrap()]);
-        clipboard.set_clipboard_entry(&entry).unwrap();
-        clipboard.clear().unwrap();
-        assert_eq!(None, clipboard.get_text());
     }
 }

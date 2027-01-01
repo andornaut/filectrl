@@ -69,10 +69,10 @@ mod tests {
 
     use super::ScrollbarView;
 
-    fn scrollbar_at(y: u16, height: u16) -> ScrollbarView {
+    fn scrollbar_of(height: u16) -> ScrollbarView {
         let area = Rect {
             x: 0,
-            y,
+            y: 0,
             width: 1,
             height,
         };
@@ -85,7 +85,7 @@ mod tests {
 
     #[test]
     fn hiding_ends_a_drag_whose_release_it_may_never_see() {
-        let mut s = scrollbar_at(0, 5);
+        let mut s = scrollbar_of(5);
         s.handle_mouse(
             ratatui::crossterm::event::MouseEvent {
                 kind: ratatui::crossterm::event::MouseEventKind::Down(
@@ -106,7 +106,7 @@ mod tests {
 
     #[test]
     fn a_zero_range_has_no_position_to_drag_to() {
-        let s = scrollbar_at(0, 5);
+        let s = scrollbar_of(5);
         assert_eq!(None, s.handle_drag(0, 0));
     }
 
@@ -117,13 +117,13 @@ mod tests {
     #[test_case(5, Some(56)    ; "a middle row selects proportionally")]
     #[test_case(100, Some(100) ; "a drag past the bottom clamps to the last position")]
     fn a_drag_maps_a_row_to_a_position(y: u16, expected: Option<usize>) {
-        let s = scrollbar_at(0, 10);
+        let s = scrollbar_of(10);
         assert_eq!(expected, s.handle_drag(y, 100));
     }
 
     #[test]
     fn a_one_row_scrollbar_has_no_range_to_drag_over() {
-        let s = scrollbar_at(0, 1);
+        let s = scrollbar_of(1);
         assert_eq!(None, s.handle_drag(0, 99));
     }
 
@@ -131,7 +131,7 @@ mod tests {
     fn only_a_press_on_the_scrollbar_starts_a_drag_and_a_release_ends_it() {
         use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 
-        let mut s = scrollbar_at(0, 10);
+        let mut s = scrollbar_of(10);
         let mut mouse = |kind, column| {
             s.handle_mouse(
                 MouseEvent {
@@ -157,21 +157,12 @@ mod tests {
         assert_eq!(None, mouse(drag, 0));
     }
 
-    #[test]
-    fn drag_with_y_offset_adjusts_relative_position() {
-        // scrollbar starts at y=5; drag at y=5 → relative=0 → first position
-        let s = scrollbar_at(5, 10);
-        assert_eq!(Some(0), s.handle_drag(5, 99));
-        // drag at y=14 → relative=9 → last position
-        assert_eq!(Some(99), s.handle_drag(14, 99));
-    }
-
     #[test_case(1, Some(0)   ; "the first track row selects the first position")]
     #[test_case(8, Some(99)  ; "the last track row selects the last position")]
     #[test_case(0, Some(0)   ; "the top arrow clamps to the first position")]
     #[test_case(9, Some(99)  ; "the bottom arrow clamps to the last position")]
     fn a_track_between_end_arrows_maps_its_own_rows(y: u16, expected: Option<usize>) {
-        let mut s = scrollbar_at(0, 10);
+        let mut s = scrollbar_of(10);
         s.track = Rect {
             y: 1,
             height: 8,

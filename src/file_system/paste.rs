@@ -312,14 +312,6 @@ mod tests {
     }
 
     #[test]
-    fn pasting_into_the_source_directory_is_not_a_collision() {
-        let fx = CopyFixture::new("fs_occupant_self");
-        let src_dir = PathInfo::try_from(fx.src.path.parent().unwrap()).unwrap();
-
-        assert_eq!(None, existing_destination(&src_dir, &fx.src));
-    }
-
-    #[test]
     fn pasting_into_a_symlink_to_the_source_directory_is_not_a_collision() {
         let fx = CopyFixture::new("fs_occupant_self_link");
         let src_dir = fx.src.path.parent().unwrap();
@@ -339,6 +331,18 @@ mod tests {
             Some(Occupant::Replaceable),
             existing_destination(&fx.dest, &fx.src)
         );
+    }
+
+    /// Overwriting would leave the link pointing at itself.
+    #[test]
+    fn a_symlink_pasted_over_the_entry_it_points_at_is_not_a_collision() {
+        let fx = CopyFixture::new("fs_occupant_link_target");
+        fx.occupy("link");
+        let link = fx.src.path.with_file_name("link");
+        std::os::unix::fs::symlink(fx.dest.path.join("link"), &link).unwrap();
+        let link = PathInfo::try_from(link.as_path()).unwrap();
+
+        assert_eq!(None, existing_destination(&fx.dest, &link));
     }
 
     #[test]

@@ -77,9 +77,9 @@ pub(super) fn paste_after(
     transfer(is_move, false, dest, old, change, || false)
 }
 
-/// `paste_after` with the replacement of what holds the name already granted.
-pub(super) fn paste_over(is_move: bool, dest: &Path, old: &Path) -> (PathBuf, Task) {
-    transfer(is_move, true, dest, old, || {}, || false)
+/// A copy like `paste_after`, with the replacement of what holds the name already granted.
+pub(super) fn paste_over(dest: &Path, old: &Path) -> (PathBuf, Task) {
+    transfer(false, true, dest, old, || {}, || false)
 }
 
 fn transfer(

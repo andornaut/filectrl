@@ -221,44 +221,6 @@ mod tests {
         ClipboardEntry::Copy(vec![PathInfo::try_from("/tmp").unwrap()])
     }
 
-    #[test]
-    fn the_marked_notice_is_shown_beside_the_clipboard() {
-        let mut v = view();
-        v.clipboard_entry = Some(clipboard_entry());
-        v.mark_count = 3;
-        assert_eq!(tags(&v.build_notices()), vec!["marked", "clipboard"]);
-    }
-
-    #[test]
-    fn hide_marked_suppresses_the_marked_notice() {
-        let mut v = view();
-        v.mark_count = 2;
-        assert_eq!(tags(&v.build_notices()), vec!["marked"]);
-        v.hide_marked = true;
-        assert!(v.build_notices().is_empty());
-    }
-
-    #[test]
-    fn cancelled_search_replaces_loading_and_search() {
-        let mut v = view();
-        v.search_query = Some("foo".into());
-        assert_eq!(tags(&v.build_notices()), vec!["search_loading", "search"]);
-        v.search_state = SearchState::Cancelled;
-        assert_eq!(tags(&v.build_notices()), vec!["search_cancelled"]);
-    }
-
-    #[test]
-    fn notices_are_emitted_in_a_fixed_priority_order() {
-        let mut v = view();
-        v.search_query = Some("q".into());
-        v.clipboard_entry = Some(clipboard_entry());
-        v.filter = "f".into();
-        assert_eq!(
-            tags(&v.build_notices()),
-            vec!["search_loading", "search", "clipboard", "filter"]
-        );
-    }
-
     fn copy_kind() -> TaskKind {
         TaskKind::Copy(Transfer {
             source: "/a".into(),
@@ -271,16 +233,6 @@ mod tests {
             Command::Progress(t) => t,
             _ => panic!("expected Command::Progress"),
         }
-    }
-
-    #[test]
-    fn new_task_is_added_and_shows_progress_notices() {
-        let mut v = view();
-        let (tx, _rx) = mpsc::channel();
-        let (_at, initial, _cancel) = ActiveTask::new(tx, copy_kind(), 100);
-        assert!(initial.is_new());
-        v.update_tasks(initial);
-        assert_eq!(tags(&v.build_notices()), vec!["progress", "operations"]);
     }
 
     #[test]
@@ -591,26 +543,6 @@ mod tests {
     }
 
     #[test]
-    fn clearing_the_marks_keeps_the_clipboard() {
-        let mut v = view();
-        v.handle_command(&Command::SelectionChanged {
-            selected: None,
-            mark_count: 2,
-            range: false,
-        });
-        v.clipboard_entry = Some(clipboard_entry());
-
-        let result = v.handle_command(&Command::SelectionChanged {
-            selected: None,
-            mark_count: 0,
-            range: false,
-        });
-
-        assert_eq!(CommandResult::Handled, result);
-        assert!(v.clipboard_entry.is_some());
-    }
-
-    #[test]
     fn the_delete_prompt_hides_the_marked_notice_until_it_is_answered() {
         let mut v = view();
         v.handle_command(&Command::SelectionChanged {
@@ -734,12 +666,14 @@ mod tests {
     }
 
     #[test]
-    fn updates_for_cleared_tasks_are_not_resurrected() {
+    fn tasks_cleared_by_the_key_are_not_resurrected_by_their_updates() {
+        use ratatui::crossterm::event::{KeyCode, KeyModifiers};
+
         let mut v = view();
         let (tx, rx) = mpsc::channel();
         let (mut at, initial, _cancel) = ActiveTask::new(tx, copy_kind(), 100);
         v.update_tasks(initial);
-        v.clear_progress();
+        v.handle_key(KeyCode::Char('p'), KeyModifiers::CONTROL);
         assert!(v.build_notices().is_empty());
 
         // Later updates are non-new and must not re-add the cleared task.

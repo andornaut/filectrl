@@ -542,18 +542,6 @@ mod tests {
         label_text(&view)
     }
 
-    #[test]
-    fn a_conflict_prompt_renders_as_a_confirmation() {
-        assert!(
-            PromptAction::Conflict {
-                name: "a.txt".to_string(),
-                can_overwrite: true,
-            }
-            .is_confirmation()
-        );
-        assert!(!PromptAction::CreateDirectory.is_confirmation());
-    }
-
     #[test_case(KeyCode::Char('y'), KeyModifiers::NONE => Command::Quit ; "y quits")]
     #[test_case(KeyCode::Char('Y'), KeyModifiers::SHIFT => Command::Quit ; "uppercase Y quits")]
     #[test_case(KeyCode::Char('n'), KeyModifiers::NONE => Command::CancelPrompt ; "n cancels")]
@@ -623,19 +611,6 @@ mod tests {
             expected,
             Command::try_from(view.handle_key(code, modifiers)).unwrap()
         );
-    }
-
-    #[test]
-    fn a_paste_from_elsewhere_names_what_it_would_move() {
-        let (dir, entry, dest) = foreign_paste(&["a"]);
-        let view = prompt_with_action(PromptAction::ConfirmPaste { entry, dest });
-        let expected = format!(
-            " Clipboard from elsewhere: move {} here? (y/n) ",
-            quoted(&dir.join("a"))
-        );
-        assert_eq!(expected, label_text(&view));
-
-        drop(dir);
     }
 
     #[test]
@@ -912,21 +887,6 @@ mod tests {
     }
 
     #[test]
-    fn esc_cancels_the_prompt() {
-        Config::init_test();
-        let mut view = PromptView::default();
-        let result = view.handle_key(KeyCode::Esc, KeyModifiers::NONE);
-        assert_eq!(result, Command::CancelPrompt.into());
-    }
-
-    #[test]
-    fn enter_with_filter_returns_set_filter() {
-        let mut view = prompt_with_action(PromptAction::Filter("foo".into()));
-        let result = view.handle_key(KeyCode::Enter, KeyModifiers::NONE);
-        assert_eq!(result, Command::FilterChanged("foo".to_string()).into());
-    }
-
-    #[test]
     fn each_edit_of_the_filter_is_sent_as_typed() {
         let mut view = prompt_with_action(PromptAction::Filter("fo".into()));
 
@@ -971,6 +931,7 @@ mod tests {
     #[test_case(None => vec![Command::FilterEdited("fo".to_string())] ; "a close alone")]
     #[test_case(Some(Command::FilterChanged("foo".to_string())) => Vec::<Command>::new() ; "after a submit")]
     #[test_case(Some(Command::ShowDirectory) => Vec::<Command>::new() ; "after showing the directory")]
+    #[test_case(Some(Command::NavigatedDirectory { directory: test_path(), generation: 1 }) => Vec::<Command>::new() ; "after a new listing")]
     fn a_filter_prompt_closed_without_esc_puts_back_the_opening_filter(
         before: Option<Command>,
     ) -> Vec<Command> {
@@ -981,22 +942,6 @@ mod tests {
         }
 
         view.handle_command(&Command::CancelPrompt).into_commands()
-    }
-
-    #[test]
-    fn a_filter_prompt_closed_by_a_new_listing_puts_nothing_back() {
-        let mut view = prompt_with_action(PromptAction::Filter("fo".into()));
-        view.handle_key(KeyCode::Char('o'), KeyModifiers::NONE);
-
-        view.handle_command(&Command::NavigatedDirectory {
-            directory: PathInfo::try_from("/tmp").unwrap(),
-            generation: 1,
-        });
-
-        assert_eq!(
-            CommandResult::NotHandled,
-            view.handle_command(&Command::CancelPrompt)
-        );
     }
 
     #[test]
@@ -1063,6 +1008,38 @@ mod tests {
         );
     }
 
+    #[test_case(PromptAction::CreateDirectory, Command::CreateDirectory("x".to_string()) ; "a new directory")]
+    #[test_case(
+        PromptAction::AddBookmark { directory: test_path(), name: "tmp".to_string() },
+        Command::AddBookmark { directory: test_path(), name: "tmpx".to_string() }
+        ; "a bookmark"
+    )]
+    #[test_case(
+        PromptAction::Rename { path: test_path(), name: "bar.txt".to_string() },
+        Command::Rename { path: test_path(), name: "bar.txtx".to_string() }
+        ; "a rename"
+    )]
+    #[test_case(PromptAction::Filter("foo".to_string()), Command::FilterChanged("foox".to_string()) ; "a filter")]
+    fn submitting_a_text_prompt_sends_the_edited_text(action: PromptAction, expected: Command) {
+        let mut view = prompt_with_action(action);
+        type_str(&mut view, "x");
+
+        assert_eq!(
+            CommandResult::from(expected),
+            view.handle_key(KeyCode::Enter, KeyModifiers::NONE)
+        );
+    }
+
+    #[test]
+    fn the_paste_key_asks_for_the_clipboard_text() {
+        let mut view = prompt_with_action(PromptAction::CreateDirectory);
+
+        assert_eq!(
+            CommandResult::from(Command::GetClipboardText),
+            view.handle_key(KeyCode::Char('v'), KeyModifiers::CONTROL)
+        );
+    }
+
     #[test]
     fn a_shorter_suggestion_list_resets_the_index_rather_than_leaving_it_past_the_end() {
         let fixture = GotoFixture::new();
@@ -1075,25 +1052,6 @@ mod tests {
         assert_eq!(1, view.suggestions.len());
         assert_eq!(0, view.suggestion_index);
         assert!(view.current_suggestion().is_some());
-    }
-
-    #[test]
-    fn enter_with_rename_returns_rename_path() {
-        let path = test_path();
-        let mut view = prompt_with_action(PromptAction::Rename {
-            path: path.clone(),
-            name: "bar.txt".into(),
-        });
-        type_str(&mut view, "x");
-        let result = view.handle_key(KeyCode::Enter, KeyModifiers::NONE);
-        assert_eq!(
-            result,
-            Command::Rename {
-                path,
-                name: "bar.txtx".to_string()
-            }
-            .into()
-        );
     }
 
     #[test]
@@ -1111,13 +1069,6 @@ mod tests {
     }
 
     #[test]
-    fn open_loads_initial_text_and_positions_cursor_at_end() {
-        let view = prompt_with_action(PromptAction::Filter("hello".into()));
-        assert_eq!(view.text_area.lines()[0], "hello");
-        assert_eq!(view.text_area.cursor(), (0, 5));
-    }
-
-    #[test]
     fn ctrl_z_resets_to_initial_text() {
         let mut view = prompt_with_action(PromptAction::Rename {
             path: test_path(),
@@ -1132,11 +1083,12 @@ mod tests {
     }
 
     #[test]
-    fn a_click_moves_the_cursor_to_the_clicked_column() {
+    fn a_click_in_a_scrolled_input_moves_the_cursor_to_the_character_under_it() {
         use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 
-        let mut view = prompt_with_action(PromptAction::Filter("hello".into()));
-        view.render_area = Rect::new(10, 0, 20, 1);
+        let mut view = prompt_with_action(PromptAction::Filter("hello world".into()));
+        view.render_area = Rect::new(10, 0, 5, 1);
+        view.scroll_col = 4;
 
         view.handle_mouse(MouseEvent {
             kind: MouseEventKind::Down(MouseButton::Left),
@@ -1145,7 +1097,7 @@ mod tests {
             modifiers: KeyModifiers::NONE,
         });
 
-        assert_eq!(view.text_area.cursor(), (0, 2));
+        assert_eq!(view.text_area.cursor(), (0, 6));
     }
 
     #[test]
@@ -1154,13 +1106,6 @@ mod tests {
         let mut view = prompt_with_action(PromptAction::Filter("hello world".into()));
         view.update_scroll_col(5);
         assert_eq!(view.scroll_col, 7);
-    }
-
-    #[test]
-    fn update_scroll_col_stays_zero_when_text_fits() {
-        let mut view = prompt_with_action(PromptAction::Filter("hi".into()));
-        view.update_scroll_col(20);
-        assert_eq!(view.scroll_col, 0);
     }
 
     /// Entries for prefix matching and sort order, distinct beyond case so it builds on
@@ -1355,16 +1300,6 @@ mod tests {
     }
 
     #[test]
-    fn tab_with_cursor_mid_line_does_not_apply_hidden_suggestion() {
-        let fixture = GotoFixture::new();
-        let mut view = goto_prompt(fixture.dir.path());
-        type_str(&mut view, "Ap");
-        view.text_area.move_cursor(CursorMove::Back);
-        view.handle_key(KeyCode::Tab, KeyModifiers::NONE);
-        assert_eq!(view.text_area.lines()[0], "Ap");
-    }
-
-    #[test]
     fn enter_with_cursor_mid_line_submits_typed_text_not_hidden_suggestion() {
         let fixture = GotoFixture::new();
         let mut view = goto_prompt(fixture.dir.path());
@@ -1515,15 +1450,6 @@ mod tests {
         assert_eq!(
             PromptView::split_input(input),
             (expected_prefix, expected_partial)
-        );
-    }
-
-    #[test]
-    fn resolve_path_joins_relative_input_onto_basedir() {
-        let view = goto_prompt(Path::new("/tmp/base"));
-        assert_eq!(
-            view.resolve_path("sub/file"),
-            PathBuf::from("/tmp/base/sub/file")
         );
     }
 

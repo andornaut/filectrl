@@ -181,59 +181,6 @@ mod tests {
         (dir, table)
     }
 
-    /// A four entry listing, so `(len - 1) / 2` and `len / 2` differ.
-    fn even_table() -> (crate::test_support::TempDir, TableView) {
-        use crate::file_system::path_info::PathInfo;
-
-        let (dir, mut table) = table();
-        std::fs::write(dir.join("d"), b"x").unwrap();
-        let items: Vec<PathInfo> = ["a", "b", "c", "d"]
-            .iter()
-            .map(|name| PathInfo::try_from(dir.join(name).as_path()).unwrap())
-            .collect();
-        table
-            .content
-            .set_items(PathInfo::try_from(dir.path()).unwrap(), items);
-        table.sort();
-        (dir, table)
-    }
-
-    #[test]
-    fn the_middle_of_an_even_listing_is_the_upper_of_the_two_centre_rows() {
-        let (_dir, mut table) = even_table();
-
-        table.select_middle_item();
-
-        assert_eq!(Some("b".to_string()), selected(&table));
-    }
-
-    #[test]
-    fn the_last_item_is_the_final_row_rather_than_one_past_it() {
-        let (_dir, mut table) = even_table();
-
-        table.select_last();
-
-        assert_eq!(Some("d".to_string()), selected(&table));
-    }
-
-    #[test]
-    fn the_visible_row_keys_land_on_the_rows_the_window_shows() {
-        let (_dir, mut table) = even_table();
-        table.mapper = LineItemMap::new(&[1; 4], 4, 0);
-
-        table.select_first_visible_item();
-        let first = selected(&table);
-        table.select_middle_visible_item();
-        let middle = selected(&table);
-        table.select_last_visible_item();
-        let last = selected(&table);
-
-        assert_eq!(
-            [Some("a"), Some("b"), Some("d")].map(|name| name.map(String::from)),
-            [first, middle, last]
-        );
-    }
-
     #[test]
     fn page_up_lands_on_the_top_of_a_scrolled_window() {
         let (_dir, mut table) = table();

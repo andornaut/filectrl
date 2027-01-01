@@ -155,7 +155,7 @@ mod tests {
         let mut view = OpenWithView::new(&Config::global().keybindings);
         view.candidates = (0..count)
             .map(|index| AppCandidate {
-                argv: vec!["prog".into()],
+                argv: vec![format!("prog{index}").into()],
                 detail: "prog".to_string(),
                 is_default: false,
                 name: format!("App{index}"),
@@ -163,6 +163,8 @@ mod tests {
             })
             .collect();
         view.inner_height = 5;
+        view.is_visible = true;
+        view.path = "/tmp/target".into();
         view
     }
 
@@ -184,17 +186,23 @@ mod tests {
         assert_eq!(0, view.selected);
     }
 
-    #[test]
-    fn a_digit_launches_its_row() {
-        Config::init_test();
+    #[test_case(0, KeyCode::Char('3') ; "its digit")]
+    #[test_case(2, KeyCode::Enter ; "the open key on the selected row")]
+    fn a_row_opens_the_path_with_its_application(selected: usize, code: KeyCode) {
         let mut view = picker(20);
+        view.select(selected);
 
-        let result = view.handle_key(KeyCode::Char('3'), KeyModifiers::NONE);
+        let result = view.handle_key(code, KeyModifiers::NONE);
 
-        let Ok(Command::OpenWith { label, .. }) = Command::try_from(result) else {
-            panic!("expected the third row to launch");
-        };
-        assert_eq!("\"App2\"", label);
+        assert_eq!(
+            CommandResult::from(Command::OpenWith {
+                argv: vec!["prog2".into()],
+                label: "\"App2\"".to_string(),
+                path: "/tmp/target".into(),
+            }),
+            result
+        );
+        assert!(!view.is_visible());
     }
 
     /// A failure to run the configured opener names the setting.
@@ -242,7 +250,8 @@ mod tests {
 
         let mut view = picker(3);
         view.content_area = Rect::new(0, 1, 40, 5);
-        let mut click = |row| {
+        let mut click = |scroll_offset, row| {
+            view.scroll_offset = scroll_offset;
             view.handle_mouse(MouseEvent {
                 kind: MouseEventKind::Down(MouseButton::Left),
                 column: 2,
@@ -252,9 +261,10 @@ mod tests {
             view.selected
         };
 
-        assert_eq!(1, click(2));
+        assert_eq!(1, click(0, 2));
         // Row 4 is below the last candidate.
-        assert_eq!(1, click(5));
+        assert_eq!(1, click(0, 5));
+        assert_eq!(2, click(1, 2), "scrolled by one row");
     }
 
     // 20 candidates in a 5-row viewport.

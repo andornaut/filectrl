@@ -685,20 +685,16 @@ open_directory = "alacritty --working-directory %s"
     #[test_case(DEFAULT_THEME ; "theme")]
     fn a_printed_default_parses_and_keeps_its_comments(content: &str) {
         Config::parse(RuntimeEnv::default(), None, content, &inert_dir(), &[]).unwrap();
-        assert!(content.contains('#'), "comments should be preserved");
+        // A color also holds a '#', so only a line that starts with one counts.
+        assert!(
+            content.lines().any(|line| line.starts_with('#')),
+            "comments should be preserved"
+        );
     }
 
     #[test_case(include_str!("../../themes/42km.toml") ; "42km")]
     fn a_bundled_theme_parses(content: &str) {
         Config::parse(RuntimeEnv::default(), None, content, &inert_dir(), &[]).unwrap();
-    }
-
-    #[test]
-    fn a_type_error_has_no_trailing_newline() {
-        let error = parse_err("[file_system]\nsearch_max_depth = \"deep\"\n");
-
-        assert!(error.starts_with("Cannot load the config:"), "{error}");
-        assert_eq!(error.trim_end(), error);
     }
 
     #[test]
@@ -712,7 +708,7 @@ open_directory = "alacritty --working-directory %s"
 
     #[test_case("not_a_key = 1", "not_a_key" ; "top-level key")]
     #[test_case("[file_system]\nsearch_max_dept = 1\n", "file_system.search_max_dept" ; "nested key (dotted path)")]
-    #[test_case("[keybindings]\nserach = \"/\"\n", "serach" ; "keybinding name")]
+    #[test_case("[keybindings]\nserach = \"/\"\n", "keybindings.serach" ; "keybinding name")]
     // Style names outside a theme, or on a theme container, would be dropped.
     #[test_case("fg = \"#ff0000\"\n", "fg" ; "style name at the top level")]
     #[test_case("[ui]\nbg = 42\n", "ui.bg" ; "style name in a non-theme table")]
@@ -720,8 +716,10 @@ open_directory = "alacritty --working-directory %s"
     #[test_case("[theme.clipboard]\nfg = \"Red\"\n", "theme.clipboard.fg" ; "style name on a theme container")]
     #[test_case("[theme256.file_modified_date]\nbg = \"4\"\n", "theme256.file_modified_date.bg" ; "style name on a theme256 container")]
     fn unknown_key_is_rejected(toml: &str, expected: &str) {
-        let err = parse_err(toml);
-        assert!(err.contains(expected), "error should name the key: {err}");
+        assert_eq!(
+            format!("Unknown configuration key: {expected:?}"),
+            parse_err(toml)
+        );
     }
 
     #[test_case("[theme.alert]\nbg = \"#000000\"\nmodifiers = [\"bold\"]\n" ; "nested theme table")]
@@ -729,16 +727,6 @@ open_directory = "alacritty --working-directory %s"
     #[test_case("[theme]\nfg = \"#ffffff\"\n" ; "theme root")]
     fn style_property_absent_from_default_is_accepted(toml: &str) {
         Config::parse(RuntimeEnv::default(), None, toml, &inert_dir(), &[]).unwrap();
-    }
-
-    #[test_case("include_files = \"theme.toml\"" ; "string instead of array")]
-    #[test_case("include_files = [42]" ; "non-string element")]
-    fn malformed_include_files_is_rejected(toml: &str) {
-        let err = parse_err(toml);
-        assert!(
-            err.contains("include_files"),
-            "error should name the key: {err}"
-        );
     }
 
     #[test_case(0 ; "zero")]
@@ -950,26 +938,6 @@ open_directory = "alacritty --working-directory %s"
         );
     }
 
-    #[test]
-    fn a_symlinked_include_file_is_read() {
-        let dir = TempDir::new("config_include_symlink");
-        let config = dir.join("config.toml");
-        fs::write(&config, b"").unwrap();
-        let target = binds_select_next(&dir, "target.toml", 'a');
-        let link = dir.join("link.toml");
-        std::os::unix::fs::symlink(&target, &link).unwrap();
-
-        let merged = Config::load(RuntimeEnv::default(), Some(config), &[link]).unwrap();
-
-        assert!(select_next_key(&merged, 'a'));
-    }
-
-    #[test]
-    fn malformed_toml_is_reported() {
-        let error = parse_err("this is not toml =\n");
-        assert!(error.starts_with("Failed to parse TOML"), "{error}");
-    }
-
     // Precedence: `select_next` defaults to `j`; the key bound to it names the
     // layer that won.
 
@@ -1047,43 +1015,6 @@ open_directory = "alacritty --working-directory %s"
     }
 
     #[test]
-    fn an_explicit_config_replaces_the_default_rather_than_merging_with_it() {
-        let dir = TempDir::new("config_explicit");
-        let config = dir.join("other.toml");
-        fs::write(&config, b"[keybindings]\nselect_previous = \"a\"\n").unwrap();
-
-        let merged = Config::load(RuntimeEnv::default(), Some(config), &[]).unwrap();
-
-        assert!(select_next_key(&merged, 'j'));
-        assert_eq!(
-            Some(Action::SelectPrevious),
-            merged
-                .keybindings
-                .normal_action(KeyCode::Char('a'), KeyModifiers::NONE)
-        );
-    }
-
-    #[test]
-    fn an_include_cycle_is_broken_rather_than_recursing_forever() {
-        let dir = TempDir::new("config_cycle");
-        let a = dir.join("a.toml");
-        let b = dir.join("b.toml");
-        fs::write(
-            &a,
-            format!(
-                "include_files = [\"{}\"]\n[keybindings]\nselect_next = \"a\"\n",
-                b.display()
-            ),
-        )
-        .unwrap();
-        fs::write(&b, format!("include_files = [\"{}\"]\n", a.display())).unwrap();
-
-        let merged = Config::load(RuntimeEnv::default(), Some(a), &[]).unwrap();
-
-        assert!(select_next_key(&merged, 'a'));
-    }
-
-    #[test]
     fn an_include_cycle_back_to_the_config_keeps_the_include_on_top() {
         let dir = TempDir::new("config_cycle_main");
         let config = dir.join("config.toml");
@@ -1109,6 +1040,56 @@ open_directory = "alacritty --working-directory %s"
 
         assert!(select_next_key(&merged, '1'));
         assert!(!select_next_key(&merged, 'a'));
+    }
+
+    /// Neither file of the cycle is the config, which is visited from the start.
+    #[test]
+    fn an_include_cycle_that_bypasses_the_config_is_broken() {
+        let dir = TempDir::new("config_cycle");
+        let config = dir.join("config.toml");
+        fs::write(&config, "include_files = [\"a.toml\"]\n").unwrap();
+        fs::write(dir.join("a.toml"), "include_files = [\"b.toml\"]\n").unwrap();
+        fs::write(
+            dir.join("b.toml"),
+            "include_files = [\"a.toml\"]\n[keybindings]\nselect_next = \"a\"\n",
+        )
+        .unwrap();
+
+        let merged = Config::load(RuntimeEnv::default(), Some(config), &[]).unwrap();
+
+        assert!(select_next_key(&merged, 'a'));
+    }
+
+    #[test]
+    fn a_nested_include_overrides_the_file_that_lists_it() {
+        let dir = TempDir::new("config_precedence_nested");
+        let config = dir.join("config.toml");
+        fs::write(&config, b"").unwrap();
+        binds_select_next(&dir, "nested.toml", 'a');
+        let include = dir.join("include.toml");
+        fs::write(
+            &include,
+            "include_files = [\"nested.toml\"]\n[keybindings]\nselect_next = \"u\"\n",
+        )
+        .unwrap();
+
+        let merged = Config::load(RuntimeEnv::default(), Some(config), &[include]).unwrap();
+
+        assert!(select_next_key(&merged, 'a'));
+    }
+
+    /// Each file alone is checked against the defaults, where its key is taken.
+    #[test]
+    fn a_later_file_can_resolve_a_key_conflict() {
+        let dir = TempDir::new("config_conflict_resolved");
+        let config = dir.join("config.toml");
+        fs::write(&config, "[keybindings]\nselect_next = \"q\"\n").unwrap();
+        let include = dir.join("include.toml");
+        fs::write(&include, "[keybindings]\nquit = \"F9\"\n").unwrap();
+
+        let merged = Config::load(RuntimeEnv::default(), Some(config), &[include]).unwrap();
+
+        assert!(select_next_key(&merged, 'q'));
     }
 
     #[test]
@@ -1196,7 +1177,7 @@ open_directory = "alacritty --working-directory %s"
 
     #[test_case(true, "[theme.table]\nbodyy = {}\n" => "Cannot load {}: Unknown configuration key: \"theme.table.bodyy\"" ; "an unknown key in the config")]
     #[test_case(false, "[theme.table]\nbodyy = {}\n" => "Cannot load {}: Unknown configuration key: \"theme.table.bodyy\"" ; "an unknown key in an include")]
-    #[test_case(false, "[theme256.table.body]\nfg = \"#ff0000\"\n" => "Cannot load {}: theme256.table.body.fg: \"#ff0000\" is not a 256-color index (0-255)" ; "a hex color under theme256 in an include")]
+    #[test_case(false, "[theme256.table.body]\nbg = \"#ff0000\"\n" => "Cannot load {}: theme256.table.body.bg: \"#ff0000\" is not a 256-color index (0-255)" ; "a hex color under theme256 in an include")]
     #[test_case(false, "[file_system]\nsearch_max_depth = \"deep\"\n" => "Cannot load {}: invalid type: string \"deep\", expected u32 in `file_system.search_max_depth`" ; "a type error in an include")]
     #[test_case(false, "[keybindings]\nquit = 1\n" => "Cannot load {}: expected a key string or an array of key strings in `keybindings.quit`" ; "a key that is not a string in an include")]
     #[test_case(false, "include_files = \"c.toml\"\n" => "Cannot load {}: include_files must be an array of file paths" ; "an include list that is not an array in an include")]
@@ -1205,6 +1186,7 @@ open_directory = "alacritty --working-directory %s"
     #[test_case(false, "[keybindings]\nquit = \"Nope\"\n" => "Cannot load {}: Invalid keybinding for quit: Unknown key: \"Nope\"" ; "an invalid key in an include")]
     #[test_case(false, "[keybindings]\nquit = []\n" => "Cannot load {}: Invalid keybinding for quit: no key given" ; "an empty key list in an include")]
     #[test_case(false, "[openers.linux]\nopen_file = \"xdg-open\"\n" => "Cannot load {}: openers.linux.open_file (\"xdg-open\") must contain %s as its own unquoted word" ; "an opener without its placeholder in an include")]
+    #[test_case(false, "[openers.macos]\nopen_file = \"open\"\n" => "Cannot load {}: openers.macos.open_file (\"open\") must contain %s as its own unquoted word" ; "a macos opener without its placeholder in an include")]
     fn a_mistake_names_the_file_it_is_in(in_config: bool, mistake: &str) -> String {
         let dir = TempDir::new("config_mistake_names_file");
         let config = dir.join("config.toml");

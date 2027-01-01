@@ -304,12 +304,89 @@ impl TableView {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{display_names, marked_table};
+    use test_case::test_case;
+
+    use super::super::{columns::SortDirection, display_names, marked_table};
     use super::*;
     use crate::{
         app::clipboard::ClipboardEntry,
-        command::progress::{ActiveTask, Task, TaskKind},
+        command::{
+            PromptAction,
+            progress::{ActiveTask, Task, TaskKind},
+        },
     };
+
+    #[test_case(KeyCode::Char('y'), KeyModifiers::NONE => "copy" ; "copy")]
+    #[test_case(KeyCode::Char('x'), KeyModifiers::NONE => "cut" ; "cut")]
+    #[test_case(KeyCode::Char('p'), KeyModifiers::NONE => "paste" ; "paste")]
+    #[test_case(KeyCode::Char('d'), KeyModifiers::NONE => "delete" ; "delete")]
+    #[test_case(KeyCode::Char('r'), KeyModifiers::NONE => "rename" ; "rename")]
+    #[test_case(KeyCode::Char('P'), KeyModifiers::SHIFT => "chmod" ; "chmod")]
+    #[test_case(KeyCode::Char('c'), KeyModifiers::NONE => "create directory" ; "create directory")]
+    #[test_case(KeyCode::Char('B'), KeyModifiers::SHIFT => "add bookmark" ; "add bookmark")]
+    #[test_case(KeyCode::Char('\''), KeyModifiers::NONE => "show bookmarks" ; "show bookmarks")]
+    #[test_case(KeyCode::Char('f'), KeyModifiers::NONE => "filter" ; "filter")]
+    #[test_case(KeyCode::Char('/'), KeyModifiers::NONE => "search" ; "search")]
+    #[test_case(KeyCode::Char(':'), KeyModifiers::NONE => "go to" ; "go to")]
+    #[test_case(KeyCode::Char('h'), KeyModifiers::NONE => "parent" ; "parent directory")]
+    #[test_case(KeyCode::Char('-'), KeyModifiers::NONE => "previous" ; "previous directory")]
+    #[test_case(KeyCode::Char('l'), KeyModifiers::NONE => "open" ; "open")]
+    #[test_case(KeyCode::Char('o'), KeyModifiers::NONE => "open with" ; "open with")]
+    #[test_case(KeyCode::Char('e'), KeyModifiers::NONE => "edit" ; "edit")]
+    #[test_case(KeyCode::Char('i'), KeyModifiers::NONE => "page" ; "page")]
+    #[test_case(KeyCode::Char('t'), KeyModifiers::NONE => "open current directory" ; "open current directory")]
+    #[test_case(KeyCode::Char('w'), KeyModifiers::NONE => "open new window" ; "open new window")]
+    #[test_case(KeyCode::Char('r'), KeyModifiers::CONTROL => "refresh" ; "refresh")]
+    fn each_action_key_asks_for_its_own_action(
+        code: KeyCode,
+        modifiers: KeyModifiers,
+    ) -> &'static str {
+        let (dir, mut table) = marked_table();
+
+        match Command::try_from(table.handle_key(code, modifiers)) {
+            Ok(Command::SetClipboardEntry(Some(ClipboardEntry::Copy(_)))) => "copy",
+            Ok(Command::SetClipboardEntry(Some(ClipboardEntry::Move(_)))) => "cut",
+            Ok(Command::Paste(destination)) if destination.path == dir.path() => "paste",
+            Ok(Command::OpenPrompt(PromptAction::Delete(_))) => "delete",
+            Ok(Command::OpenPrompt(PromptAction::Rename { .. })) => "rename",
+            Ok(Command::OpenPrompt(PromptAction::Chmod { .. })) => "chmod",
+            Ok(Command::OpenPrompt(PromptAction::CreateDirectory)) => "create directory",
+            Ok(Command::OpenPrompt(PromptAction::AddBookmark { .. })) => "add bookmark",
+            Ok(Command::GetBookmarks) => "show bookmarks",
+            Ok(Command::OpenPrompt(PromptAction::Filter(_))) => "filter",
+            Ok(Command::OpenPrompt(PromptAction::Search(_))) => "search",
+            Ok(Command::OpenPrompt(PromptAction::Goto { directory }))
+                if directory == dir.path() =>
+            {
+                "go to"
+            }
+            Ok(Command::GoToParentDirectory) => "parent",
+            Ok(Command::GoToPreviousDirectory) => "previous",
+            Ok(Command::Open(path)) if path.display_name == "c" => "open",
+            Ok(Command::OpenWithPrompt(_)) => "open with",
+            Ok(Command::RunInForeground { program, .. }) => match program {
+                ForegroundProgram::Editor => "edit",
+                ForegroundProgram::Pager => "page",
+            },
+            Ok(Command::OpenCurrentDirectory) => "open current directory",
+            Ok(Command::OpenNewWindow) => "open new window",
+            Ok(Command::RefreshDirectory) => "refresh",
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test_case('n' => SortColumn::Name ; "name")]
+    #[test_case('m' => SortColumn::Modified ; "modified")]
+    #[test_case('s' => SortColumn::Size ; "size")]
+    fn each_sort_key_sorts_by_its_own_column(key: char) -> SortColumn {
+        let (_dir, mut table) = marked_table();
+
+        table.handle_key(KeyCode::Char(key), KeyModifiers::NONE);
+
+        // The listing starts out ascending by name.
+        assert_eq!(SortDirection::Descending, table.columns.sort_direction());
+        table.columns.sort_column()
+    }
 
     #[test]
     fn confirming_a_delete_acts_on_what_the_prompt_asked_about() {
@@ -346,23 +423,6 @@ mod tests {
         assert_eq!(
             CommandResult::Handled,
             table.handle_command(&Command::ConfirmDelete)
-        );
-    }
-
-    #[test]
-    fn an_empty_filter_shows_every_entry_and_re_sorts() {
-        let (_dir, mut table) = marked_table();
-        table.handle_command(&Command::FilterChanged("a".to_string()));
-        assert_eq!(1, table.content.len());
-
-        let result = table.handle_command(&Command::FilterChanged(String::new()));
-
-        assert_eq!("", table.content.filter());
-        assert_eq!(3, table.content.len());
-        assert!(
-            matches!(result, CommandResult::HandledWith(ref command)
-                if matches!(**command, Command::SelectionChanged { .. })),
-            "expected a selection snapshot, got {result:?}"
         );
     }
 

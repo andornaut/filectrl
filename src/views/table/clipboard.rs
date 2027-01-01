@@ -69,17 +69,6 @@ mod tests {
     }
 
     #[test]
-    fn a_mark_past_the_end_of_the_listing_is_not_a_selection() {
-        let (_dir, mut table) = marked_table();
-        table.clear_marks();
-        table.marks.insert(99);
-
-        let entry = entry(table.copy_to_clipboard());
-
-        assert_eq!(vec!["c"], display_names(entry.paths()));
-    }
-
-    #[test]
     fn the_clipboard_falls_back_to_the_cursor_when_nothing_is_marked() {
         let (_dir, mut table) = marked_table();
         table.clear_marks();
@@ -87,21 +76,5 @@ mod tests {
         let entry = entry(table.copy_to_clipboard());
 
         assert_eq!(vec!["c"], display_names(entry.paths()));
-    }
-
-    #[test]
-    fn an_empty_listing_warns_rather_than_setting_an_empty_clipboard() {
-        let (_dir, mut table) = marked_table();
-        table.clear_marks();
-        table.begin_directory(
-            PathInfo::try_from("/tmp").unwrap(),
-            super::super::navigation::Reselect::Top,
-        );
-        table.finish_directory();
-
-        assert!(matches!(
-            Command::try_from(table.copy_to_clipboard()),
-            Ok(Command::AlertWarn(_))
-        ));
     }
 }

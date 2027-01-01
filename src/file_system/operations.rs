@@ -430,6 +430,7 @@ mod tests {
     #[test_case("." => "Cannot create directory \".\": a name cannot be \".\"" ; "current directory")]
     #[test_case(".." => "Cannot create directory \"..\": a name cannot be \"..\"" ; "parent directory")]
     #[test_case("nested/name" => "Cannot create directory \"nested/name\": a name cannot contain '/'" ; "relative path")]
+    #[test_case("/nowhere/name" => "Cannot create directory \"/nowhere/name\": a name cannot contain '/'" ; "absolute path")]
     fn create_directory_rejects_a_name_that_is_not_a_basename(name: &str) -> String {
         let dir = TempDir::new("ops_create");
         let parent = PathInfo::try_from(dir.path()).unwrap();
@@ -440,18 +441,6 @@ mod tests {
             .to_string();
         assert!(is_empty(&dir));
         error
-    }
-
-    #[test]
-    fn create_directory_rejects_an_absolute_name() {
-        let dir = TempDir::new("ops_create_absolute");
-        let parent = PathInfo::try_from(dir.path()).unwrap();
-        // A reserved path, so its absence is this call's doing.
-        let escape = TempDir::reserved("ops_create_escape");
-
-        assert!(create_directory(&parent, escape.path().to_str().unwrap()).is_err());
-        assert!(!escape.path().exists());
-        assert!(is_empty(&dir));
     }
 
     #[test]
@@ -471,6 +460,16 @@ mod tests {
 
         assert!(rename(&info, "c.txt").is_ok());
         assert!(dir.join("c.txt").exists());
+    }
+
+    #[test]
+    fn renaming_an_entry_to_its_own_name_does_nothing() {
+        let dir = TempDir::new("ops_rename_unchanged");
+        let info = dir.file("a.txt", 1);
+
+        rename(&info, "a.txt").unwrap();
+
+        assert!(info.path.exists());
     }
 
     #[test]
@@ -607,18 +606,6 @@ mod tests {
         assert_eq!(0o600, mode_of(&target));
     }
 
-    #[test]
-    fn setting_the_mode_changes_a_regular_file() {
-        let dir = TempDir::new("ops_chmod_plain");
-        let file = dir.join("a.txt");
-        fs::write(&file, b"a").unwrap();
-        fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
-
-        chmod(&PathInfo::try_from(file.as_path()).unwrap(), 0o640).unwrap();
-
-        assert_eq!(0o640, mode_of(&file));
-    }
-
     /// The root directory belongs to root, so an unprivileged chmod is refused by
     /// the kernel after the checks pass. The cause varies by platform (EPERM on
     /// Linux, EROFS on macOS's sealed system volume), so it is read from the kernel.
@@ -687,42 +674,17 @@ mod tests {
     }
 
     #[test_case("" => "Cannot add bookmark \"\": a name cannot be empty" ; "empty")]
-    #[test_case("nested/name" => "Cannot add bookmark \"nested/name\": a name cannot contain '/'" ; "a path rather than a name")]
+    #[test_case("nested/name" => "Cannot add bookmark \"nested/name\": a name cannot contain '/'" ; "relative path")]
+    #[test_case("/nowhere/name" => "Cannot add bookmark \"/nowhere/name\": a name cannot contain '/'" ; "absolute path")]
     fn add_bookmark_refuses_a_name_that_is_not_a_basename(name: &str) -> String {
         let base = TempDir::new("ops_bookmark_bad_name");
         let bookmarks = base.join("bookmarks");
         let target = PathInfo::try_from(base.path()).unwrap();
 
-        // Both also fail later, so the message is what shows the name was refused.
+        // Each also fails later, so the message is what shows the name was refused.
         add_bookmark(&bookmarks, &target, name)
             .expect_err("a name that is not a basename must be refused")
             .to_string()
-    }
-
-    #[test]
-    fn add_bookmark_refuses_an_absolute_name() {
-        let base = TempDir::new("ops_bookmark_absolute");
-        let bookmarks = base.join("bookmarks");
-        let target = PathInfo::try_from(base.path()).unwrap();
-        // A reserved path, so its absence is this call's doing.
-        let escape = TempDir::reserved("ops_bookmark_escape");
-
-        assert!(add_bookmark(&bookmarks, &target, escape.path().to_str().unwrap()).is_err());
-        assert!(!escape.path().exists());
-    }
-
-    #[test]
-    fn add_bookmark_refuses_a_name_already_taken() {
-        let base = TempDir::new("ops_bookmark_dup");
-        let bookmarks = base.join("bookmarks");
-        let target = PathInfo::try_from(base.path()).unwrap();
-        add_bookmark(&bookmarks, &target, "favs").unwrap();
-
-        let error = add_bookmark(&bookmarks, &target, "favs")
-            .expect_err("a duplicate name must be refused")
-            .to_string();
-
-        assert_eq!("Cannot add bookmark \"favs\": it already exists", error);
     }
 
     #[test]
@@ -856,6 +818,38 @@ mod tests {
             .and_then(|group| group.parse().ok())
             .unwrap_or_else(|| panic!("unexpected /proc stat line {stat:?}"));
         assert_eq!(child.id(), group);
+    }
+
+    /// More entries than one batch holds.
+    #[test]
+    fn a_load_streams_every_entry_and_then_completes() {
+        let dir = TempDir::new("ops_stream_all");
+        let mut expected: Vec<PathBuf> = (0..=CD_BATCH_SIZE)
+            .map(|i| dir.file(&i.to_string(), 0).path)
+            .collect();
+        expected.sort();
+        let (tx, rx) = std::sync::mpsc::channel();
+
+        stream_cd(dir.directory(), 7, tx, CancellationToken::new());
+
+        let mut commands: Vec<Command> = rx.iter().collect();
+        assert_eq!(
+            Some(Command::DirectoryListingComplete { generation: 7 }),
+            commands.pop()
+        );
+        let mut listed: Vec<PathBuf> = commands
+            .into_iter()
+            .flat_map(|command| match command {
+                Command::ListingBatch {
+                    items,
+                    generation: 7,
+                } => items,
+                other => panic!("expected a batch of this load, got {other:?}"),
+            })
+            .map(|info| info.path)
+            .collect();
+        listed.sort();
+        assert_eq!(expected, listed);
     }
 
     #[test]

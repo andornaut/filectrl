@@ -13,7 +13,7 @@ use test_case::test_case;
 use super::{
     super::{
         PROGRESS_DEBOUNCE_PERCENTAGE, PROGRESS_MIN_INTERVAL,
-        test_support::{copy_task, copy_task_with, mode_of, paste_after, paste_over},
+        test_support::{copy_task, copy_task_with, mode_of, paste_over},
     },
     *,
 };
@@ -211,21 +211,6 @@ fn a_move_keeps_the_modification_times_of_the_whole_tree() {
 }
 
 #[test]
-fn a_plain_copy_does_not_keep_a_directorys_modification_time() {
-    let fx = TempDir::new("tasks_copy_dir_mtime");
-    let src = fx.join("src");
-    fs::create_dir(&src).unwrap();
-    let old = std::time::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
-    File::open(&src).unwrap().set_modified(old).unwrap();
-    let dst = fx.join("dst");
-
-    let errors = copy_one(false, &src, &dst);
-
-    assert_eq!(Vec::<String>::new(), errors);
-    assert_ne!(old, fs::metadata(&dst).unwrap().modified().unwrap());
-}
-
-#[test]
 fn a_cancelled_file_copy_is_left_with_the_source_mode() {
     let fx = TempDir::new("tasks_cancelled_file_mode");
     let src = fx.join("src.txt");
@@ -329,7 +314,7 @@ fn a_replacement_that_cannot_be_created_leaves_the_entry_it_would_have_replaced(
     let new = fx.join("null");
     fs::write(&new, b"dest").unwrap();
 
-    let (_, task) = paste_over(false, fx.path(), Path::new("/dev/null"));
+    let (_, task) = paste_over(fx.path(), Path::new("/dev/null"));
 
     let message = task.error_message().expect("the copy fails");
     assert!(message.contains("Operation not permitted"), "{message}");
@@ -351,7 +336,7 @@ fn a_replacement_that_fails_to_write() {
     let fixture = PathBuf::from(std::env::var_os(FAILING_FIXTURE).unwrap());
     let (src, dest) = (fixture.join("src"), fixture.join("dest"));
 
-    let (new, task) = paste_over(false, &dest, &src);
+    let (new, task) = paste_over(&dest, &src);
 
     assert_eq!(
         Some(format!(
@@ -394,18 +379,6 @@ fn dir_total_size_sums_the_files_of_the_whole_tree_but_not_its_symlinks() {
     let active = copy_task(tx);
 
     assert_eq!(Some(8), dir_total_size(&active, &root));
-    active.done();
-}
-
-#[test]
-fn dir_total_size_stops_when_the_task_is_cancelled() {
-    let fx = TempDir::new("tasks");
-    fs::write(fx.join("a.txt"), b"x").unwrap();
-    let (tx, _rx) = mpsc::channel();
-    let (active, token) = copy_task_with(tx, 1);
-    token.cancel();
-
-    assert_eq!(None, dir_total_size(&active, fx.path()));
     active.done();
 }
 
@@ -629,27 +602,6 @@ fn a_moved_fifo_keeps_its_mode_whatever_the_umask() {
     assert_eq!(0o666, mode_of(&dst) & 0o7777);
 }
 
-#[test]
-fn a_move_keeps_the_modification_time_of_a_file() {
-    use std::os::unix::fs::MetadataExt;
-    let fx = TempDir::new("tasks_move_file_mtime");
-    let old = fx.join("f");
-    fs::write(&old, b"data").unwrap();
-    let mtime = std::time::UNIX_EPOCH + Duration::from_secs(1_000_000_100);
-    File::options()
-        .write(true)
-        .open(&old)
-        .unwrap()
-        .set_modified(mtime)
-        .unwrap();
-    fs::create_dir(fx.join("dest")).unwrap();
-
-    let (new_path, task) = paste_after(true, &fx.join("dest"), &old, || {});
-
-    assert_eq!(None, task.error_message());
-    assert_eq!(1_000_000_100, fs::metadata(&new_path).unwrap().mtime());
-}
-
 /// Without an overwrite a taken name fails, and a symlink there is not written through.
 #[test_case(false ; "a file")]
 #[test_case(true ; "a symlink")]
@@ -677,6 +629,27 @@ fn a_copy_never_writes_over_a_taken_name(is_symlink: bool) {
     );
     assert_eq!(b"keep".to_vec(), fs::read(fx.join("elsewhere")).unwrap());
     assert_eq!(is_symlink, dst.symlink_metadata().unwrap().is_symlink());
+}
+
+/// The source's entry is absent from the destination, so a merge would add it without a collision.
+#[test]
+fn a_directory_is_never_merged_into_one_that_took_its_name() {
+    let fx = TempDir::new("tasks_never_merged");
+    let (src, dst) = (fx.join("src"), fx.join("dst"));
+    fs::create_dir(&src).unwrap();
+    fs::write(src.join("new"), b"src").unwrap();
+    fs::create_dir(&dst).unwrap();
+
+    let errors = copy_one(false, &src, &dst);
+
+    assert_eq!(
+        vec![format!(
+            "Failed to create directory {}: File exists (os error 17)",
+            compact(&dst)
+        )],
+        errors
+    );
+    assert_eq!(Vec::<String>::new(), names_in(&dst));
 }
 
 /// Linux only: APFS refuses a name that is not valid UTF-8.
